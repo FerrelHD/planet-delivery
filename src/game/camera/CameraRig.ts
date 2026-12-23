@@ -16,6 +16,13 @@ export class CameraRig {
   pitch: number = CAMERA.startPitch;
   distance: number = CAMERA.distance;
 
+  private partner: Vector3 | null = null;
+  /** 0 while playing, 1 during a conversation. */
+  private talking = 0;
+  private readonly partnerPoint = new Vector3();
+  private readonly aim = new Vector3();
+  private readonly eyeTarget = new Vector3();
+
   private readonly target = new Vector3();
   private readonly lastPlayerUp = new Vector3(0, 1, 0);
   private readonly offset = new Vector3();
@@ -42,24 +49,38 @@ export class CameraRig {
     this.pitch = MathUtils.clamp(this.pitch + pitch, CAMERA.minPitch, CAMERA.maxPitch);
   }
 
+  /** Frames Pip together with someone. Pass null to go back to following. */
+  converse(partner: Vector3 | null): void {
+    this.partner = partner;
+    if (partner) this.partnerPoint.copy(partner);
+  }
+
   update(dt: number, feet: Vector3, playerUp: Vector3, speedRatio: number, camera: PerspectiveCamera): void {
     carryTangent(this.heading, this.lastPlayerUp, playerUp);
     this.lastPlayerUp.copy(playerUp);
     this.up.lerp(playerUp, damping(CAMERA.upRate, dt)).normalize();
     this.follow(dt, feet, playerUp);
+    this.turnToPartner(dt, feet, playerUp);
+    const pitch = MathUtils.lerp(this.pitch, CAMERA.talkPitch, this.talking);
+    this.eyeTarget
+      .copy(this.partnerPoint)
+      .addScaledVector(playerUp, CAMERA.targetHeight)
+      .sub(this.target)
+      .multiplyScalar(this.talking * 0.5)
+      .add(this.target);
 
     this.back
       .copy(this.heading)
-      .multiplyScalar(-Math.cos(this.pitch))
-      .addScaledVector(playerUp, Math.sin(this.pitch))
+      .multiplyScalar(-Math.cos(pitch))
+      .addScaledVector(playerUp, Math.sin(pitch))
       .normalize();
     const free = Math.max(CAMERA.minDistance, this.freeDistance());
     this.distance += (free - this.distance) * damping(free < this.distance ? CAMERA.pullInRate : CAMERA.easeOutRate, dt);
 
-    camera.position.copy(this.target).addScaledVector(this.back, this.distance);
+    camera.position.copy(this.eyeTarget).addScaledVector(this.back, this.distance);
     this.liftAboveGround(camera.position);
     camera.up.copy(this.up);
-    camera.lookAt(this.target);
+    camera.lookAt(this.eyeTarget);
 
     const fov = MathUtils.lerp(CAMERA.fov, CAMERA.sprintFov, speedRatio);
     camera.fov += (fov - camera.fov) * damping(5, dt);
@@ -76,11 +97,22 @@ export class CameraRig {
     this.target.copy(feet).addScaledVector(up, CAMERA.targetHeight).add(this.offset);
   }
 
+  private turnToPartner(dt: number, feet: Vector3, up: Vector3): void {
+    this.talking += ((this.partner ? 1 : 0) - this.talking) * damping(CAMERA.talkRate, dt);
+    if (!this.partner) return;
+    tangent(this.aim.copy(this.partner).sub(feet), up);
+    // Look past Pip's nearer shoulder, whichever side the camera is already on.
+    const side = this.offset.crossVectors(this.aim, this.heading).dot(up) >= 0 ? 1 : -1;
+    this.aim.applyAxisAngle(up, side * CAMERA.talkAngle);
+    tangent(this.heading.lerp(this.aim, damping(CAMERA.talkRate, dt)), up);
+  }
+
   private freeDistance(): number {
-    const max = this.physics.cameraClearance(this.target, this.back, CAMERA.distance);
+    const wanted = MathUtils.lerp(CAMERA.distance, CAMERA.talkDistance, this.talking);
+    const max = this.physics.cameraClearance(this.eyeTarget, this.back, wanted);
     for (let i = 1; i <= TERRAIN_SAMPLES; i++) {
       const d = (max * i) / TERRAIN_SAMPLES;
-      const height = this.heightAboveGround(this.probe.copy(this.target).addScaledVector(this.back, d));
+      const height = this.heightAboveGround(this.probe.copy(this.eyeTarget).addScaledVector(this.back, d));
       // The last bit of overlap is handled by lifting, which looks smoother than pulling in.
       if (height < -CAMERA.clearance) return (max * (i - 1)) / TERRAIN_SAMPLES;
     }

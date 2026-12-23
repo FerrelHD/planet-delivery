@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { DialogueBox } from '../components/dialogue/DialogueBox';
+import { Hud } from '../components/hud/Hud';
+import { MissionBoard } from '../components/menus/MissionBoard';
+import { Results } from '../components/menus/Results';
 import { Overlay } from '../components/ui/Overlay';
 import { GameCanvas } from '../game/GameCanvas';
 import { GameManager } from '../game/GameManager';
@@ -46,6 +50,10 @@ export function App() {
   return (
     <>
       {game && <GameCanvas game={game} />}
+      <Hud />
+      <DialogueBox />
+      <Results />
+      {game && <MissionBoard game={game} />}
       <Overlay />
     </>
   );

@@ -20,6 +20,8 @@ export interface PipRig {
   legLeft: Group;
   legRight: Group;
   pack: Group;
+  /** Parcels are attached here, on top of the backpack. */
+  cargo: Group;
   antenna: Group;
   dispose: () => void;
 }
@@ -74,6 +76,8 @@ export function createPip(): PipRig {
       .box([0.12, 0.12, 0.02], SUIT, { at: [0.12, 0.13, -0.145] }),
   );
 
+  const cargo = joint(pack, [0, 0.22, -0.08]);
+
   const head = joint(
     body,
     [0, 0.4, 0],
@@ -102,7 +106,7 @@ export function createPip(): PipRig {
   }
 
   return {
-    root, body, head, eyes, armLeft, armRight, legLeft, legRight, pack, antenna,
+    root, body, head, eyes, armLeft, armRight, legLeft, legRight, pack, cargo, antenna,
     dispose: () => {
       geometries.forEach((geometry) => geometry.dispose());
       eyeMaterial.dispose();

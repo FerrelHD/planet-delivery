@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { input } from '../../game/input/Input';
 import { useGameStore } from '../../store/gameStore';
 import styles from './Overlay.module.css';
 
@@ -8,6 +7,8 @@ const CONTROLS = [
   ['Mouse', 'Look around'],
   ['Shift', 'Sprint'],
   ['Space', 'Jump, hold to go higher'],
+  ['E', 'Talk, pick up, deliver'],
+  ['Tab', 'Deliveries'],
   ['Esc', 'Pause'],
 ];
 
@@ -16,7 +17,6 @@ export function Overlay() {
   const phase = useGameStore((state) => state.phase);
   const error = useGameStore((state) => state.error);
 
-  if (phase === 'playing') return null;
   if (phase === 'loading') return <p className={styles.loading} role="status">Loading Verdant</p>;
   if (phase === 'error') {
     return (
@@ -28,7 +28,8 @@ export function Overlay() {
       </div>
     );
   }
-  return <StartCard paused={phase === 'paused'} />;
+  if (phase === 'title' || phase === 'paused') return <StartCard paused={phase === 'paused'} />;
+  return null;
 }
 
 function StartCard({ paused }: { paused: boolean }) {
@@ -49,7 +50,7 @@ function StartCard({ paused }: { paused: boolean }) {
             </div>
           ))}
         </dl>
-        <button ref={button} className={styles.button} type="button" onClick={() => input.play()}>
+        <button ref={button} className={styles.button} type="button" onClick={() => useGameStore.getState().setPhase('playing')}>
           {paused ? 'Resume' : 'Start walking'}
         </button>
       </section>

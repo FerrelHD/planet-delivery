@@ -1,0 +1,33 @@
+import type { Vector3 } from 'three';
+import type { MissionId, NpcId } from '../data/ids';
+
+/** Things that happen in the world. Effects, animation and sound listen; game logic only sends. */
+export interface GameEvents {
+  'npc:talk': { npc: NpcId };
+  'mission:accepted': { mission: MissionId };
+  'package:picked': { position: Vector3 };
+  'package:damaged': { condition: number };
+  'package:delivered': { position: Vector3; last: boolean };
+  'critter:caught': { position: Vector3 };
+  'bonus:done': { mission: MissionId };
+}
+
+type Listener<K extends keyof GameEvents> = (event: GameEvents[K]) => void;
+
+class EventBus {
+  private readonly listeners = new Map<keyof GameEvents, Set<Listener<never>>>();
+
+  /** Returns a function that stops listening. */
+  on<K extends keyof GameEvents>(name: K, listener: Listener<K>): () => void {
+    const set = this.listeners.get(name) ?? new Set();
+    this.listeners.set(name, set);
+    set.add(listener as Listener<never>);
+    return () => set.delete(listener as Listener<never>);
+  }
+
+  emit<K extends keyof GameEvents>(name: K, event: GameEvents[K]): void {
+    this.listeners.get(name)?.forEach((listener) => (listener as Listener<K>)(event));
+  }
+}
+
+export const events = new EventBus();

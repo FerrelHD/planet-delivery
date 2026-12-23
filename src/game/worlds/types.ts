@@ -1,9 +1,10 @@
 import { Vector3, type Color } from 'three';
+import type { PlanetId } from '../../data/ids';
 import { smoothstep, tangent } from '../math';
+import type { CritterSpot } from '../missions/Critters';
+import type { Place } from '../npc/Places';
 import type { HeightFunction } from '../planet/PlanetSurface';
 import type { PropKind } from '../props/colliders';
-
-export type PlanetId = 'verdant' | 'dusty' | 'glacia' | 'vortex' | 'eclipse';
 
 export interface PropInstance {
   kind: PropKind;
@@ -27,6 +28,8 @@ export interface WorldDefinition {
   /** Ground colour at a direction. `steepness` is 0 on flat ground and 1 on a wall. */
   paint: (dir: Vector3, steepness: number, out: Color) => Color;
   props: PropInstance[];
+  places: Place[];
+  critters: CritterSpot[];
   spawn: { dir: Vector3; facing: Vector3 };
 }
 

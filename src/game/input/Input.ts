@@ -3,7 +3,7 @@ import { CAMERA } from '../config/tuning';
 import type { MoveIntent } from '../player/PlayerController';
 
 /** Keys the browser would otherwise use for scrolling or moving focus. */
-const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const GAME_KEYS = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 const isPlaying = () => useGameStore.getState().phase === 'playing';
 
@@ -15,6 +15,7 @@ class Input {
   private readonly held = new Set<string>();
   private canvas: HTMLCanvasElement | null = null;
   private jumpQueued = false;
+  private interactQueued = false;
   private yaw = 0;
   private pitch = 0;
 
@@ -31,19 +32,21 @@ class Input {
     canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     // The browser itself uses Esc to release the mouse, so losing the mouse is the pause signal.
     document.addEventListener('pointerlockchange', () => !this.mouseCaptured && this.pause(), { signal });
-    return () => listeners.abort();
+    // Menus and conversations need the cursor, and going back to play takes it again.
+    const unsubscribe = useGameStore.subscribe((state, previous) => {
+      if (state.phase === previous.phase) return;
+      this.reset();
+      if (state.phase === 'playing') this.captureMouse();
+      else if (this.mouseCaptured) document.exitPointerLock();
+    });
+    return () => {
+      listeners.abort();
+      unsubscribe();
+    };
   }
 
-  play(): void {
-    this.reset();
-    useGameStore.getState().setPhase('playing');
-    this.captureMouse();
-  }
-
-  pause(): void {
-    this.reset();
+  private pause(): void {
     if (isPlaying()) useGameStore.getState().setPhase('paused');
-    if (this.mouseCaptured) document.exitPointerLock();
   }
 
   readMove(): MoveIntent {
@@ -61,6 +64,13 @@ class Input {
   /** A jump stays queued until a simulation step has really used it. */
   clearJump(): void {
     this.jumpQueued = false;
+  }
+
+  /** True once for each press of E. */
+  takeInteract(): boolean {
+    const pressed = this.interactQueued;
+    this.interactQueued = false;
+    return pressed;
   }
 
   /** Camera turn since the last call, in radians. */
@@ -83,7 +93,7 @@ class Input {
 
   private reset(): void {
     this.held.clear();
-    this.jumpQueued = false;
+    this.jumpQueued = this.interactQueued = false;
     this.yaw = this.pitch = 0;
   }
 
@@ -91,6 +101,8 @@ class Input {
     if (!isPlaying()) return;
     if (GAME_KEYS.has(event.code)) event.preventDefault();
     if (event.code === 'Escape') return this.pause();
+    if (event.code === 'Tab') return useGameStore.getState().setPhase('missions');
+    if (event.code === 'KeyE' && !event.repeat) this.interactQueued = true;
     if (event.code === 'Space' && !event.repeat) this.jumpQueued = true;
     this.held.add(event.code);
   };

@@ -1,0 +1,137 @@
+.hud {
+  position: fixed;
+  inset: 0;
+  padding: 1rem;
+  pointer-events: none;
+}
+
+.hud p {
+  margin: 0;
+}
+
+.objective,
+.wallet {
+  position: absolute;
+  top: 1rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+}
+
+.objective {
+  left: 1rem;
+  width: min(19rem, calc(100% - 11rem));
+}
+
+.objective h2 {
+  margin: 0 0 0.15rem;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.distance {
+  font-weight: 700;
+}
+
+.bonus {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-top: 0.45rem !important;
+  padding-top: 0.45rem;
+  border-top: 2px dashed var(--ink);
+  font-size: 0.9rem;
+}
+
+.box,
+.checked {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--ink);
+}
+
+.checked {
+  background: var(--orange);
+}
+
+.wallet {
+  right: 1rem;
+  min-width: 7.5rem;
+}
+
+.coin {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.15rem;
+  background: var(--orange);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.unit {
+  font-size: 0.85rem;
+}
+
+.bar {
+  height: 0.55rem;
+  margin-top: 0.3rem;
+  border: 2px solid var(--ink);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+
+.prompt {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  padding: 0.5rem 0.9rem;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.prompt kbd {
+  display: inline-block;
+  min-width: 1.7rem;
+  margin-right: 0.3rem;
+  padding: 0.05rem 0.3rem;
+  font: inherit;
+  text-align: center;
+  background: var(--orange);
+  border: 2px solid var(--ink);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Tells the player that the last landing hurt the parcel. */
+.shake {
+  animation: shake 0.35s;
+}
+
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake {
+    animation: none;
+    font-weight: 700;
+  }
+}

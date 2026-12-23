@@ -1,9 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { type Mesh, Quaternion, Vector3 } from 'three';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Mesh, Quaternion, Vector3 } from 'three';
+import { useMissionStore } from '../../store/missionStore';
+import { events } from '../events';
 import type { GameManager } from '../GameManager';
 import { standUpright } from '../math';
 import type { GroundSample } from '../planet/PlanetSurface';
+import { propMaterial } from '../rendering/materials';
+import { CARGO_MODELS } from './cargoModels';
 import { createPip } from './pipModel';
 import { PlayerAnimation } from './PlayerAnimation';
 
@@ -11,9 +15,29 @@ const Z_AXIS = new Vector3(0, 0, 1);
 const SHADOW_FADE_HEIGHT = 7;
 
 export function Player({ game }: { game: GameManager }) {
-  const pip = useMemo(createPip, []);
-  const animation = useMemo(() => new PlayerAnimation(pip), [pip]);
+  const [pip] = useState(createPip);
+  const [animation] = useState(() => new PlayerAnimation(pip));
+  const carrying = useMissionStore((state) => (state.active?.status === 'inProgress' ? state.active.id : null));
   useEffect(() => pip.dispose, [pip]);
+
+  useEffect(() => {
+    if (!carrying) return;
+    const cargo = new Mesh(CARGO_MODELS[carrying](), propMaterial);
+    pip.cargo.add(cargo);
+    return () => {
+      pip.cargo.remove(cargo);
+      cargo.geometry.dispose();
+    };
+  }, [carrying, pip]);
+
+  useEffect(() => {
+    const stop = [
+      events.on('package:delivered', ({ last }) => (last ? animation.celebrate() : animation.reach())),
+      events.on('package:picked', () => animation.reach()),
+      events.on('npc:talk', () => animation.reach()),
+    ];
+    return () => stop.forEach((off) => off());
+  }, [animation]);
 
   useFrame(({ camera }, dt) => {
     const { player } = game;
@@ -21,8 +45,8 @@ export function Player({ game }: { game: GameManager }) {
     standUpright(game.renderUp, player.facing, pip.root.quaternion);
     // When a wall pushes the camera right up to Pip, hide them instead of showing the inside of the helmet.
     pip.root.visible = camera.position.distanceTo(game.renderPosition) > 1.35;
-    animation.update(Math.min(dt, 0.05), player);
-    player.landingImpact = 0;
+    animation.update(Math.min(dt, 0.05), player, game.landing, game.missions.parcel?.wriggling ?? false);
+    game.landing = 0;
   });
 
   return (

@@ -24,8 +24,11 @@ export class PlayerController {
   readonly up = new Vector3(0, 1, 0);
   readonly facing = new Vector3(0, 0, 1);
   grounded = true;
-  /** Speed of the most recent landing. Whoever reacts to it sets it back to 0. */
+  /** Landing speed if Pip touched down during the last step, otherwise 0. */
   landingImpact = 0;
+  /** Set by whatever Pip carries. */
+  jumpScale = 1;
+  sprintScale = 1;
 
   private coyote = 0;
   private buffer = 0;
@@ -77,10 +80,19 @@ export class PlayerController {
     this.coyote = this.buffer = this.landingImpact = 0;
   }
 
+  /** An involuntary little jump, caused by a parcel with opinions. */
+  hop(): void {
+    if (!this.grounded) return;
+    this.velocity.addScaledVector(this.up, Math.sqrt(2 * this.gravity.strength * PLAYER.jumpHeight * 0.5));
+    this.grounded = false;
+    this.coyote = 0;
+  }
+
   /** `heading` is the direction the camera looks along the surface. */
   step(dt: number, intent: MoveIntent, heading: Vector3): void {
     const { up, velocity, wish, along, ground } = this;
     this.previousPosition.copy(this.position);
+    this.landingImpact = 0;
 
     // Turn the stick direction into a direction on the surface.
     tangent(this.forward.copy(heading), up);
@@ -88,7 +100,7 @@ export class PlayerController {
     wish.set(0, 0, 0).addScaledVector(this.right, intent.x).addScaledVector(this.forward, intent.y);
     const pushing = wish.lengthSq() > 0.001;
     if (wish.lengthSq() > 1) wish.normalize();
-    wish.multiplyScalar(intent.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed);
+    wish.multiplyScalar(intent.sprint ? PLAYER.sprintSpeed * this.sprintScale : PLAYER.walkSpeed);
 
     // Left alone on the very edge of something, Pip slips off instead of hovering beside it.
     if (!pushing && this.onProp) wish.copy(this.ledge).multiplyScalar(PLAYER.ledgeSlipSpeed);
@@ -105,7 +117,7 @@ export class PlayerController {
     this.coyote = this.grounded ? PLAYER.coyoteTime : this.coyote - dt;
     this.buffer = intent.jumpPressed ? PLAYER.jumpBuffer : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
-      climb = Math.sqrt(2 * this.gravity.strength * PLAYER.jumpHeight);
+      climb = Math.sqrt(2 * this.gravity.strength * PLAYER.jumpHeight * this.jumpScale);
       this.jumping = true;
       this.grounded = false;
       this.buffer = this.coyote = 0;

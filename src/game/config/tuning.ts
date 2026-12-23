@@ -30,6 +30,8 @@ export const PLAYER = {
   /** Keeps feet on the ground when running over the top of a hill. */
   groundSnap: 0.35,
   ledgeSlipSpeed: 2,
+  /** Distance from Pip's chest at which things are picked up. */
+  pickupRadius: 1.5,
 } as const;
 
 export const CAMERA = {
@@ -50,6 +52,12 @@ export const CAMERA = {
   easeOutRate: 3.5,
   clearance: 0.3,
   radiansPerPixel: 0.0024,
+
+  /** While talking, the view moves in and to the side so both speakers are visible. */
+  talkDistance: 4.3,
+  talkPitch: 0.16,
+  talkAngle: 0.75,
+  talkRate: 4,
 } as const;
 
 export const RENDER = {

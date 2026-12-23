@@ -50,13 +50,14 @@ describe('movement on a sphere', () => {
     run(game, 0.2, () => intent());
     const base = game.player.position.length();
     let peak = 0;
+    game.landing = 0;
     run(game, 1.5, (i) => intent({ jumpPressed: i === 0, jumpHeld: true }), () => {
       peak = Math.max(peak, game.player.position.length() - base);
     });
     expect(peak).toBeGreaterThan(PLAYER.jumpHeight * 0.9);
     expect(peak).toBeLessThan(PLAYER.jumpHeight * 1.1);
     expect(game.player.grounded).toBe(true);
-    expect(game.player.landingImpact).toBeGreaterThan(5);
+    expect(game.landing).toBeGreaterThan(5);
     expect(clearance(game)).toBeCloseTo(0, 4);
 
     let hop = 0;

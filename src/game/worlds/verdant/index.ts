@@ -1,6 +1,7 @@
 import { Color, Vector3 } from 'three';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
 import { createRng, dirFromLatLon, randomDirection, smoothstep, tangent, type Rng } from '../../math';
+import type { Place } from '../../npc/Places';
 import type { PropKind } from '../../props/colliders';
 import { angleToArc, flattenAreas, Site, type FlatArea, type PropInstance, type WorldDefinition } from '../types';
 
@@ -94,10 +95,31 @@ export function createVerdant(): WorldDefinition {
     for (const [x, z] of spots) place('fence', site.at(x, z), site.heading(turn));
   }
 
+  const places: Place[] = [
+    { id: 'bram', dir: station.at(1.1, 0.4), facing: station.forward, reach: 2.3, lift: 0.27 },
+    { id: 'station-counter', dir: station.at(-0.9, -2.1), facing: station.forward, reach: 2.4, lift: 0.27 },
+    { id: 'momo', dir: momo.at(-1.9, 2.3), facing: momo.heading(15), reach: 2.3 },
+    { id: 'momo-mailbox', dir: momo.at(1.8, 2.4), facing: momo.forward, reach: 2.1 },
+    { id: 'tilda', dir: tilda.at(1.7, 2.2), facing: tilda.heading(-15), reach: 2.3 },
+    { id: 'tilda-mailbox', dir: tilda.at(-1.8, 2.4), facing: tilda.forward, reach: 2.1 },
+    { id: 'north-mailbox', dir: north.at(-0.9, 0.2), facing: north.forward, reach: 2.1 },
+    { id: 'old-tree', dir: elder.at(0, 1.6), facing: elder.forward, reach: 0 },
+  ];
+
+  const critters = [
+    { dir: tilda.at(6.5, 4), height: 1 },
+    { dir: dirFromLatLon(-58, -40), height: 1.3 },
+    { dir: elder.at(-3.2, 2.5), height: 1.1 },
+    { dir: dirFromLatLon(-12, 118), height: 0.9 },
+    // The one that likes heights: out of reach without a jump.
+    { dir: dirFromLatLon(-8, -40), height: 2.9 },
+  ];
+
   // Everything below is scattered, keeping clear of sites, paths and other solid props.
   const isClear = (dir: Vector3, gap: number) =>
     flats.every((area) => dir.angleTo(area.dir) * RADIUS > area.inner + gap) &&
     pathDistance(dir) > 1.2 + gap &&
+    critters.every((critter) => dir.angleTo(critter.dir) * RADIUS > gap + 1.6) &&
     props.every((prop) => dir.angleTo(prop.dir) * RADIUS > gap * 2);
 
   scatter('tree', 44, 1.1, rng, 0.8, 1.35);
@@ -135,6 +157,8 @@ export function createVerdant(): WorldDefinition {
     height,
     paint,
     props,
+    places,
+    critters,
     spawn: { dir: station.at(-0.6, 5.6), facing: station.heading(172) },
   };
 }

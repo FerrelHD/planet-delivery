@@ -5,9 +5,12 @@ import { useGameStore } from '../store/gameStore';
 import { CAMERA, RENDER } from './config/tuning';
 import type { GameManager } from './GameManager';
 import { input } from './input/Input';
+import { MissionScene } from './missions/MissionScene';
+import { Npcs } from './npc/NPC';
 import { Planet } from './planet/Planet';
 import { Sky } from './planet/Sky';
 import { Player } from './player/Player';
+import { Confetti } from './rendering/Confetti';
 
 export function GameCanvas({ game }: { game: GameManager }) {
   return (
@@ -21,6 +24,9 @@ export function GameCanvas({ game }: { game: GameManager }) {
       <Sky game={game} />
       <Planet game={game} />
       <Player game={game} />
+      <Npcs game={game} />
+      <MissionScene game={game} />
+      <Confetti />
     </Canvas>
   );
 }
@@ -37,6 +43,8 @@ function usePixelScale(): number {
   return scale;
 }
 
+const STAND_STILL = { x: 0, y: 0, sprint: false, jumpPressed: false, jumpHeld: false };
+
 /** Runs before every other frame callback, so everything drawn uses this frame's positions. */
 function GameLoop({ game }: { game: GameManager }) {
   const canvas = useThree((state) => state.gl.domElement);
@@ -52,6 +60,9 @@ function GameLoop({ game }: { game: GameManager }) {
       game.camera.orbit(look.yaw, look.pitch);
       game.update(dt, move);
       if (!move.jumpPressed) input.clearJump();
+      if (input.takeInteract()) game.interact();
+    } else if (phase === 'dialogue' || phase === 'results') {
+      game.update(dt, { ...STAND_STILL }, false);
     } else if (phase === 'title' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       game.camera.orbit(dt * 0.12, 0);
     }
