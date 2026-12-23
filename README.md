@@ -2,7 +2,7 @@
 
 A PS1-style 3D browser game about Pip, a small space courier who runs around tiny round planets delivering strange parcels.
 
-**Status:** in development. All five planets and all 15 deliveries are playable, from the intro to the ending, with music, sound, settings, upgrades, collectibles and automatic saving. What is left is the final round of testing. The design is in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
+**Status:** complete. Five planets and 15 deliveries from the intro to the ending, with music, sound, settings, upgrades, collectibles, automatic saving and free play afterwards. The design is in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
 
 ## Run it
 
@@ -13,15 +13,21 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints.
+Then open the address it prints. The game needs a desktop browser with WebGL 2.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
 | `npm test` | Simulated play: every planet, all 15 deliveries without upgrades, every collectible, saving, settings, the story |
 | `npm run build` | Type check and production build in `dist/` |
-| `npm run preview` | Serves the production build |
+| `npm run preview` | Serves the production build at `http://localhost:4173` |
 | `npm run audio` | Renders all music and sounds again, about 10 seconds |
+
+## Put it online
+
+`npm run build` writes a static site to `dist/`. Upload that folder to any web host. All paths are relative, so a subfolder works too. Opening `dist/index.html` straight from the disk does not work, because browsers block modules there.
+
+The first visit downloads about 1.6 MB compressed, provided the host compresses `.js` and `.wasm` files, plus the music and sounds (2.9 MB in total).
 
 ## Controls
 
@@ -75,5 +81,30 @@ If the browser does not hand over the mouse, hold a mouse button and drag to loo
 - **Menus and story scenes** share the little solar system in `src/game/space/SolarSystem.tsx`. The texts are in `src/data/story.ts`.
 - **Sound:** `src/game/audio/AudioManager.ts` listens to game events. Nothing else in the game knows about sound.
 - **Assets:** models and textures are generated while the game runs. Music and sounds are synthesized by `scripts/audio/` into `public/assets/audio`, so no file comes from elsewhere.
+
+### Where things are
+
+| Folder | Contents |
+|---|---|
+| `src/app` | Starts the game and loads one planet at a time |
+| `src/components` | HUD, dialogue, menus, shop, journal and story screens |
+| `src/data` | Texts and numbers: missions, people, planets, upgrades, finds, story |
+| `src/store` | Zustand stores for progress, missions, dialogue, settings and the current screen |
+| `src/game` | The simulation and everything drawn in 3D, one folder per system |
+| `src/game/worlds` | Layout, height and colors of each planet, loaded when Pip flies there |
+| `src/game/config/tuning.ts` | Speeds, jump height, camera and picture settings |
+| `src/dev` | Test helpers that are left out of production builds |
+| `scripts` | The music and sound renderer |
+| `tests` | Simulated players and checks |
+
+`vite.config.ts` ships the Rapier binary as a separate file in production builds, because the package carries it as text inside its script.
+
+## Known limitations
+
+- Desktop only: keyboard and mouse, no touch or gamepad.
+- One save per browser, with no slots and no online copy. Clearing the site data erases it.
+- Deliveries are not saved halfway. After a reload the parcel is back at its pickup.
+- Tested in Microsoft Edge and the browser of the Claude desktop app, both built on Chromium. Firefox and Safari are untested.
+- The console shows one deprecation notice about `THREE.Clock`. It comes from React Three Fiber and is harmless.
 
 Built with React, TypeScript, Vite, Three.js, React Three Fiber, Rapier, Zustand and Howler.js.

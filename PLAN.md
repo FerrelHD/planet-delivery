@@ -151,7 +151,7 @@ U = utama, O = opsional.
 
 ## 8. Arsitektur
 
-Stack sesuai prompt: React, TypeScript, Vite, Three.js, React Three Fiber, drei, Zustand, Rapier, Howler, npm.
+Stack sesuai prompt: React, TypeScript, Vite, Three.js, React Three Fiber, Zustand, Rapier, Howler, npm.
 
 **Pembagian state [+]**
 - Data yang berubah tiap frame (posisi, kecepatan, kamera) ada di objek biasa di luar React.
