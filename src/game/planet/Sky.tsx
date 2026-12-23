@@ -1,15 +1,22 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
-  BackSide, Color, type DirectionalLight, type Group, type HemisphereLight, InstancedMesh, Matrix4, type Mesh,
+  BackSide, Color, type DirectionalLight, type Group, type HemisphereLight, InstancedMesh, Matrix4, type Mesh, type PointLight,
   Quaternion, ShaderMaterial, Vector3,
 } from 'three';
+import { PLANETS } from '../../data/planets';
 import type { GameManager } from '../GameManager';
 import { createRng, randomDirection } from '../math';
 import { ModelBuilder } from '../rendering/ModelBuilder';
 import { cloudMaterial } from '../rendering/materials';
 
 const SUN = new Vector3(0.55, 0.35, 0.4);
+const NEIGHBOUR_SPOTS: { position: [number, number, number]; size: number }[] = [
+  { position: [95, 80, -70], size: 11 },
+  { position: [-120, 30, 60], size: 8 },
+  { position: [40, -120, 60], size: 12 },
+  { position: [-60, -50, -115], size: 9 },
+];
 
 const vertexShader = /* glsl */ `
   varying vec3 vDirection;
@@ -23,6 +30,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uUp;
   uniform vec3 uZenith;
   uniform vec3 uHorizon;
+  uniform float uStars;
   varying vec3 vDirection;
 
   float hash(vec3 p) {
@@ -38,7 +46,7 @@ const fragmentShader = /* glsl */ `
     vec3 cell = floor(dir * 46.0);
     vec3 inside = abs(fract(dir * 46.0) - 0.5);
     float star = step(0.985, hash(cell)) * step(max(inside.x, max(inside.y, inside.z)), 0.16);
-    color += star * smoothstep(0.2, 0.6, height) * vec3(0.75, 0.72, 0.6);
+    color += uStars * star * smoothstep(mix(0.2, 0.0, uStars), 0.6, height) * vec3(0.9, 0.88, 0.78);
 
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
@@ -52,6 +60,7 @@ export function Sky({ game }: { game: GameManager }) {
   const sun = useRef<DirectionalLight>(null);
   const ambient = useRef<HemisphereLight>(null);
   const cloudGroup = useRef<Group>(null);
+  const lantern = useRef<PointLight>(null);
 
   const material = useMemo(
     () =>
@@ -64,17 +73,18 @@ export function Sky({ game }: { game: GameManager }) {
           uUp: { value: new Vector3(0, 1, 0) },
           uZenith: { value: new Color(sky.zenith) },
           uHorizon: { value: new Color(sky.horizon) },
+          uStars: { value: sky.stars },
         },
       }),
     [sky],
   );
-  const clouds = useMemo(() => buildClouds(radius), [radius]);
+  const clouds = useMemo(() => (sky.clouds ? buildClouds(radius, sky.clouds) : null), [radius, sky]);
 
   useEffect(() => () => material.dispose(), [material]);
   useEffect(
     () => () => {
-      clouds.geometry.dispose();
-      clouds.dispose();
+      clouds?.geometry.dispose();
+      clouds?.dispose();
     },
     [clouds],
   );
@@ -87,22 +97,24 @@ export function Sky({ game }: { game: GameManager }) {
     sun.current?.position.copy(up).add(SUN);
     ambient.current?.position.copy(up);
     cloudGroup.current?.rotateY(dt * 0.012);
+    lantern.current?.position.copy(game.renderPosition).addScaledVector(game.renderUp, 2.4);
   });
 
   return (
     <>
       <fog attach="fog" args={[sky.horizon, sky.fogNear, sky.fogFar]} />
-      <hemisphereLight ref={ambient} args={['#fff4d8', '#7b8450', 1.7]} />
-      <directionalLight ref={sun} intensity={2.1} color="#fff0cf" />
+      <hemisphereLight ref={ambient} args={[sky.ambient.above, sky.ambient.below, sky.ambient.strength]} />
+      <directionalLight ref={sun} intensity={sky.sun.strength} color={sky.sun.color} />
+      {sky.lantern && <pointLight ref={lantern} color={sky.lantern} intensity={26} distance={13} decay={1.6} />}
       <mesh ref={dome} material={material} renderOrder={-1} frustumCulled={false}>
         <icosahedronGeometry args={[300, 2]} />
       </mesh>
       <group ref={cloudGroup}>
-        <primitive object={clouds} />
+        {clouds && <primitive object={clouds} />}
       </group>
-      <Neighbour position={[95, 80, -70]} size={11} color="#c98146" band="#a35c33" />
-      <Neighbour position={[-120, 30, 60]} size={8} color="#a9cdd4" band="#e8f1ee" />
-      <Neighbour position={[40, -120, 60]} size={12} color="#80618c" band="#5a4470" />
+      {PLANETS.filter(({ id }) => id !== game.world.id).map(({ id, colors }, i) => (
+        <Neighbour key={id} {...NEIGHBOUR_SPOTS[i]} color={colors[0]} band={colors[1]} />
+      ))}
     </>
   );
 }
@@ -129,11 +141,11 @@ function Neighbour({ position, size, color, band }: NeighbourProps) {
   );
 }
 
-function buildClouds(radius: number): InstancedMesh {
+function buildClouds(radius: number, color: string): InstancedMesh {
   const geometry = new ModelBuilder()
-    .ball(1.3, 1, '#f4ecd2', { stretch: [1.3, 0.55, 1] })
-    .ball(0.9, 1, '#f4ecd2', { at: [1.5, -0.1, 0.2], stretch: [1.2, 0.5, 1] })
-    .ball(0.85, 1, '#f4ecd2', { at: [-1.4, -0.12, -0.2], stretch: [1.2, 0.5, 1] })
+    .ball(1.3, 1, color, { stretch: [1.3, 0.55, 1] })
+    .ball(0.9, 1, color, { at: [1.5, -0.1, 0.2], stretch: [1.2, 0.5, 1] })
+    .ball(0.85, 1, color, { at: [-1.4, -0.12, -0.2], stretch: [1.2, 0.5, 1] })
     .build();
   const rng = createRng(31);
   const count = 16;

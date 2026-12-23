@@ -1,0 +1,51 @@
+.flight {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2rem;
+  padding: 1rem;
+  color: var(--cream);
+  background: #16121f;
+}
+
+.flight p {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.route {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1.25rem;
+  align-items: center;
+  width: min(44rem, 100%);
+}
+
+.line {
+  position: relative;
+  height: 2rem;
+  background: repeating-linear-gradient(90deg, var(--cream) 0 10px, transparent 10px 20px) center / 100% 3px no-repeat;
+}
+
+/* The rocket crosses once. The planet is ready when it arrives. */
+.rocket {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: cross 1.7s cubic-bezier(0.4, 0, 0.3, 1) forwards;
+}
+
+@keyframes cross {
+  from { left: 0; }
+  to { left: calc(100% - 56px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rocket {
+    left: calc(50% - 28px);
+    animation: none;
+  }
+}

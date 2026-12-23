@@ -34,6 +34,20 @@ export function carryTangent(v: Vector3, fromUp: Vector3, toUp: Vector3): Vector
   return tangent(v.applyQuaternion(carryRotation), toUp);
 }
 
+const turnAxis = new Vector3();
+
+/**
+ * Turns `up` towards `target` by at most `maxStep` radians. When the two are nearly opposite, as when
+ * gravity flips, it rolls around `roll`, so whoever is looking that way keeps looking that way.
+ */
+export function turnUp(up: Vector3, target: Vector3, maxStep: number, roll: Vector3): Vector3 {
+  const angle = up.angleTo(target);
+  if (angle <= maxStep) return up.copy(target);
+  if (angle > 2) tangent(turnAxis.copy(roll), up);
+  else turnAxis.crossVectors(up, target).normalize();
+  return up.applyAxisAngle(turnAxis, maxStep).normalize();
+}
+
 const basisX = new Vector3();
 const basisZ = new Vector3();
 const basisMatrix = new Matrix4();

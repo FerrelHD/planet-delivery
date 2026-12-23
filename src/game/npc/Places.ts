@@ -10,6 +10,8 @@ export interface Place {
   reach: number;
   /** Raised floors: metres above the ground. */
   lift?: number;
+  /** 0 or nothing is the planet itself, 1 and up are its floating rocks. */
+  on?: number;
 }
 
 /** Everyone and everything on the planet that Pip can do business with. */
@@ -17,11 +19,11 @@ export class Places {
   private readonly positions = new Map<PlaceId, Vector3>();
 
   constructor(
-    surface: PlanetSurface,
+    bodies: readonly PlanetSurface[],
     readonly list: readonly Place[],
   ) {
     for (const place of list) {
-      this.positions.set(place.id, place.dir.clone().multiplyScalar(surface.radiusAt(place.dir) + (place.lift ?? 0)));
+      this.positions.set(place.id, bodies[place.on ?? 0].pointAt(place.dir, place.lift ?? 0, new Vector3()));
     }
   }
 

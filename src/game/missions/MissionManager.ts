@@ -12,7 +12,10 @@ import type { PlayerController } from '../player/PlayerController';
 import { levelFor } from '../progression/XPSystem';
 import type { Places } from '../npc/Places';
 import type { Critters } from './Critters';
+import { isUnlocked } from '../progression/PlanetUnlocks';
+import { PLANETS } from '../../data/planets';
 import { Parcel, PARCEL } from './Parcel';
+import type { Puzzle } from './Puzzle';
 
 export type MissionStatus = 'locked' | 'available' | 'accepted' | 'inProgress' | 'completed';
 
@@ -28,11 +31,20 @@ interface Running {
   stopsLeft: PlaceId[];
   carried: number;
   parcel: Parcel | null;
+  /** The clock starts with the first thing Pip does, not when the job is accepted. */
+  started: boolean;
   seconds: number;
+  mistakes: number;
+  /** Seconds spent looking for an address nobody knows. */
+  searched: number;
+  found: boolean;
   bonusDone: boolean;
 }
 
 const VISIT_DISTANCE = 4.5;
+/** A hidden address shows up on the arrow from this close, or after searching this long. */
+const FIND_DISTANCE = 11;
+const SEARCH_SECONDS = 45;
 
 /** Runs deliveries: what can be done where, what happens to the parcel, and what it pays. */
 export class MissionManager {
@@ -45,6 +57,7 @@ export class MissionManager {
     private readonly player: PlayerController,
     private readonly places: Places,
     private readonly critters: Critters,
+    private readonly puzzle: Puzzle,
   ) {
     this.publish();
   }
@@ -63,14 +76,18 @@ export class MissionManager {
 
   /** True when the current delivery needs something at this place. */
   needs(place: PlaceId): boolean {
-    return (this.step?.kind === 'pickup' && this.step.at === place) || this.isStop(place);
+    return (this.step?.kind === 'pickup' && this.step.at === place) || this.isStop(place) || this.isPuzzlePiece(place);
   }
 
   /** Label for the E prompt at a place, or null when there is nothing to do there. */
   promptFor(place: PlaceId): string | null {
     const { running, step } = this;
     if (running && step?.kind === 'pickup' && step.at === place) return `Pick up ${running.definition.package.name.toLowerCase()}`;
-    if (running && this.isStop(place)) return place.endsWith('mailbox') ? 'Post a letter' : `Deliver ${running.definition.package.name.toLowerCase()}`;
+    if (running && this.isStop(place)) {
+      return this.stopAt(place)?.prompt ?? (place.endsWith('mailbox') ? 'Post a letter' : `Deliver ${running.definition.package.name.toLowerCase()}`);
+    }
+    if (this.isPuzzlePiece(place)) return step?.kind === 'align' ? 'Turn the antenna' : 'Light the crystal';
+    if (place === 'rocket') return 'Board the rocket';
     return place in NPCS ? `Talk to ${NPCS[place as NpcId].name}` : null;
   }
 
@@ -78,12 +95,18 @@ export class MissionManager {
     const { running, step } = this;
     if (running && step?.kind === 'pickup' && step.at === place) return this.pickUp(running);
     if (running && this.isStop(place)) return this.arrive(running, place);
+    if (running && this.isPuzzlePiece(place)) return this.usePuzzle(running, place);
+    if (place === 'rocket') return useGameStore.getState().setPhase('planets');
     if (place in NPCS) this.talk(place as NpcId);
   }
 
   accept(id: MissionId): void {
     const definition = MISSIONS[id];
-    this.running = { definition, step: 0, stopsLeft: [], carried: 0, parcel: null, seconds: 0, bonusDone: false };
+    this.running = {
+      definition, step: 0, stopsLeft: [], carried: 0, parcel: null,
+      started: false, seconds: 0, mistakes: 0, searched: 0, found: false, bonusDone: false,
+    };
+    this.applyWeight();
     this.enterStep(this.running);
     events.emit('mission:accepted', { mission: id });
     this.publish();
@@ -101,7 +124,13 @@ export class MissionManager {
     if (!running) return;
     const before = this.visibleState(running);
 
-    if (running.carried > 0) running.seconds += dt;
+    if (running.started) running.seconds += dt;
+    const { limit } = running.definition;
+    if (limit && running.seconds > limit.seconds) {
+      events.emit('mission:failed', { mission: running.definition.id });
+      this.accept(running.definition.id);
+      return useDialogueStore.getState().open({ lines: limit.lines });
+    }
     const { parcel } = running;
     if (parcel) {
       if (parcel.land(landingSpeed)) events.emit('package:damaged', { condition: parcel.condition });
@@ -109,6 +138,7 @@ export class MissionManager {
     }
     if (this.collecting) this.catchNearby(running, time);
     this.checkVisitBonus(running);
+    this.search(running, dt);
 
     if (this.running === running && this.visibleState(running) !== before) this.publish();
   }
@@ -119,13 +149,64 @@ export class MissionManager {
     const { running, step } = this;
     if (!running || !step) return out;
     if (step.kind === 'pickup') out.push(this.places.position(step.at));
-    if (step.kind === 'deliver') for (const stop of running.stopsLeft) out.push(this.places.position(stop));
+    if (step.kind === 'deliver' && !this.searching) for (const stop of running.stopsLeft) out.push(this.places.position(stop));
+    if (step.kind === 'align') for (const dial of step.dials) if (!this.puzzle.isAligned(dial)) out.push(this.places.position(dial));
+    if (step.kind === 'light') for (const id of step.order) if (!this.puzzle.lit.has(id)) out.push(this.places.position(id));
     if (step.kind === 'collect') {
       this.critters.caught.forEach((caught, i) => {
         if (!caught) out.push(this.critters.positionAt(i, time, new Vector3()));
       });
     }
     return out;
+  }
+
+  /** True while the destination is unknown. */
+  get searching(): boolean {
+    return this.step?.kind === 'deliver' && this.step.hidden === true && !this.running!.found;
+  }
+
+  private search(running: Running, dt: number): void {
+    if (!this.searching) return;
+    running.searched += dt;
+    running.found = running.searched > SEARCH_SECONDS
+      || running.stopsLeft.some((stop) => this.places.position(stop).distanceTo(this.player.position) < FIND_DISTANCE);
+  }
+
+  private isPuzzlePiece(place: PlaceId): boolean {
+    const { step } = this;
+    if (step?.kind === 'align') return step.dials.includes(place) && !this.puzzle.isAligned(place);
+    return step?.kind === 'light' && step.order.includes(place) && !this.puzzle.lit.has(place);
+  }
+
+  private usePuzzle(running: Running, place: PlaceId): void {
+    const { step } = this;
+    const position = this.places.position(place).clone();
+    running.started = true;
+    let solved = false;
+    if (step?.kind === 'align') {
+      this.puzzle.turn(place);
+      events.emit('puzzle:used', { position, right: this.puzzle.isAligned(place) });
+      solved = step.dials.every((dial) => this.puzzle.isAligned(dial));
+    } else if (step?.kind === 'light') {
+      const right = this.puzzle.light(place, step.order);
+      if (!right) running.mistakes++;
+      events.emit('puzzle:used', { position, right });
+      solved = this.puzzle.lit.size === step.order.length;
+      if (solved) {
+        running.carried = running.definition.package.count;
+        running.parcel = new Parcel(running.definition.package.trait);
+        if (running.definition.bonus.kind === 'flawless' && running.mistakes === 0) this.earnBonus(running);
+      }
+    }
+    if (solved) {
+      running.step++;
+      this.enterStep(running);
+    }
+    this.publish();
+  }
+
+  private stopAt(place: PlaceId) {
+    return this.step?.kind === 'deliver' ? this.step.stops.find((stop) => stop.at === place) : undefined;
   }
 
   private isStop(place: PlaceId): boolean {
@@ -136,9 +217,12 @@ export class MissionManager {
     const step = running.definition.steps[running.step];
     running.stopsLeft = step.kind === 'deliver' ? step.stops.map((stop) => stop.at) : [];
     if (step.kind === 'collect') this.critters.release();
+    if (step.kind === 'align') this.puzzle.scramble();
+    if (step.kind === 'light') this.puzzle.lit.clear();
   }
 
   private pickUp(running: Running): void {
+    running.started = true;
     running.carried = running.definition.package.count;
     running.parcel = new Parcel(running.definition.package.trait);
     this.applyWeight();
@@ -154,7 +238,9 @@ export class MissionManager {
       if (caught || this.critters.positionAt(i, time, this.point).distanceTo(this.chest) > PLAYER.pickupRadius) return;
       this.critters.caught[i] = true;
       running.carried++;
+      running.started = true;
       running.parcel ??= new Parcel(running.definition.package.trait);
+      this.applyWeight();
       if (!this.player.grounded && running.definition.bonus.kind === 'midairCatch') this.earnBonus(running);
       events.emit('critter:caught', { position: this.point.clone() });
     });
@@ -183,7 +269,7 @@ export class MissionManager {
     const { bonus } = running.definition;
     if (bonus.kind === 'firstStop' && bonus.place === place && running.stopsLeft.length === step.stops.length) this.earnBonus(running);
 
-    const lines = step.stops.find((stop) => stop.at === place)?.lines;
+    const lines = this.stopAt(place)?.lines;
     if (lines) useDialogueStore.getState().open({ lines, onDone: () => this.handOver(running, place) });
     else this.handOver(running, place);
   }
@@ -210,9 +296,12 @@ export class MissionManager {
       : { text: `Finish within ${definition.parSeconds} seconds`, done: seconds <= definition.parSeconds };
     const stars = 1 + Number(care.done) + Number(bonusDone);
 
+    const starsBefore = usePlayerStore.getState().stars;
     const levelBefore = levelFor(usePlayerStore.getState().totalXp).level;
     const earned = usePlayerStore.getState().finishMission(definition.id, stars, definition.reward);
     const level = levelFor(usePlayerStore.getState().totalXp).level;
+    const starsNow = usePlayerStore.getState().stars;
+    const opened = PLANETS.find(({ id }) => isUnlocked(id, starsNow) && !isUnlocked(id, starsBefore));
 
     this.running = null;
     this.applyWeight();
@@ -225,6 +314,7 @@ export class MissionManager {
         care,
         bonus: { text: definition.bonus.text, done: bonusDone },
         levelUp: level > levelBefore ? level : null,
+        opened: opened?.id ?? null,
       },
     });
     useGameStore.getState().setPhase('results');
@@ -272,9 +362,15 @@ export class MissionManager {
   /** Changes only when the interface would look different. */
   private visibleState(running: Running): string {
     return [
-      running.step, running.carried, running.stopsLeft.length, running.bonusDone,
+      running.step, running.carried, running.stopsLeft.length, running.bonusDone, running.found,
       Math.floor(running.seconds), Math.ceil((running.parcel?.condition ?? 1) * 30),
     ].join();
+  }
+
+  private solvedPieces(): number {
+    const { step } = this;
+    if (step?.kind === 'align') return step.dials.filter((dial) => this.puzzle.isAligned(dial)).length;
+    return step?.kind === 'light' ? this.puzzle.lit.size : 0;
   }
 
   private publish(): void {
@@ -289,6 +385,7 @@ export class MissionManager {
         condition: running.parcel?.condition ?? 1,
         seconds: Math.floor(running.seconds),
         bonusDone: running.bonusDone,
+        solved: this.solvedPieces(),
       },
     });
   }

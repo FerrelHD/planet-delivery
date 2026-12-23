@@ -118,6 +118,12 @@
   clip-path: inset(50%);
 }
 
+.hurry {
+  padding-inline: 0.3rem;
+  font-weight: 700;
+  background: var(--orange);
+}
+
 /* Tells the player that the last landing hurt the parcel. */
 .shake {
   animation: shake 0.35s;

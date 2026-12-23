@@ -36,11 +36,12 @@ interface Face {
  *
  * Rendering and physics read the same triangles. `sample` finds the exact triangle under a
  * direction, so feet always meet the visible ground and there is no gap to fall through.
+ * Floating rocks are small versions of the same thing with their own centre.
  */
 export class PlanetSurface {
   readonly faceCount = FACES.length;
   readonly verticesPerFace: number;
-  /** Vertex positions, face by face. */
+  /** Vertex positions relative to the centre, face by face. */
   readonly positions: Float32Array;
 
   private readonly faces: Face[];
@@ -52,6 +53,7 @@ export class PlanetSurface {
     readonly baseRadius: number,
     readonly segments: number,
     height: HeightFunction,
+    readonly centre: Vector3 = new Vector3(),
   ) {
     this.verticesPerFace = ((segments + 1) * (segments + 2)) / 2;
     this.positions = new Float32Array(this.faceCount * this.verticesPerFace * 3);
@@ -141,9 +143,22 @@ export class PlanetSurface {
     return out;
   }
 
+  private readonly toPoint = new Vector3();
   private readonly scratch: GroundSample = { radius: 0, normal: new Vector3() };
 
   radiusAt(dir: Vector3): number {
     return this.sample(dir, this.scratch).radius;
+  }
+
+  /** How far a point in the world is above this ground. */
+  altitude(point: Vector3): number {
+    const distance = this.toPoint.copy(point).sub(this.centre).length();
+    return distance - this.radiusAt(this.toPoint.divideScalar(distance || 1));
+  }
+
+  /** The point in the world `lift` metres above the ground in a direction. */
+  pointAt(dir: Vector3, lift: number, out: Vector3): Vector3 {
+    const radius = this.radiusAt(dir) + lift;
+    return out.copy(dir).multiplyScalar(radius).add(this.centre);
   }
 }

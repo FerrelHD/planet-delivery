@@ -8,7 +8,9 @@ export interface CritterSpot {
   height: number;
 }
 
-/** Small flying things that circle a spot until someone catches them. */
+export type CritterStyle = 'bee' | 'bundle' | 'part';
+
+/** Things to collect. Bees circle their spot, everything else only bobs up and down. */
 export class Critters {
   readonly caught: boolean[];
   private readonly side = new Vector3();
@@ -17,6 +19,7 @@ export class Critters {
   constructor(
     private readonly surface: PlanetSurface,
     readonly spots: readonly CritterSpot[],
+    readonly style: CritterStyle = 'bee',
   ) {
     this.caught = spots.map(() => false);
   }
@@ -31,9 +34,9 @@ export class Critters {
     tangent(this.side.set(0.3, 1, 0.2), dir);
     this.other.crossVectors(dir, this.side);
     const radius = this.surface.radiusAt(dir) + height + Math.sin(time * 3 + index) * 0.12;
+    out.copy(dir).multiplyScalar(radius);
+    if (this.style !== 'bee') return out;
     return out
-      .copy(dir)
-      .multiplyScalar(radius)
       .addScaledVector(this.side, Math.cos(angle) * 0.7)
       .addScaledVector(this.other, Math.sin(angle) * 0.7);
   }

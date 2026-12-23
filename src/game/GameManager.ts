@@ -5,30 +5,44 @@ import { useGameStore } from '../store/gameStore';
 import { useMissionStore } from '../store/missionStore';
 import { CameraRig } from './camera/CameraRig';
 import { MAX_STEPS_PER_FRAME, PLAYER, STEP } from './config/tuning';
-import { standUpright, tangent } from './math';
+import { standUpright, tangent, turnUp } from './math';
 import { Critters } from './missions/Critters';
 import { MissionManager } from './missions/MissionManager';
+import { Puzzle } from './missions/Puzzle';
 import { Places } from './npc/Places';
 import { initPhysics, PhysicsWorld } from './physics/PhysicsWorld';
+import { Platforms } from './physics/Platforms';
 import { PlanetGravity } from './planet/PlanetGravity';
 import { PlanetSurface } from './planet/PlanetSurface';
 import { PlayerController, type MoveIntent } from './player/PlayerController';
-import { PROP_COLLIDERS, type ColliderSpec } from './props/colliders';
+import { nextGoal } from './progression/PlanetUnlocks';
+import { GATE_COLLIDER, PROP_COLLIDERS, type ColliderSpec } from './props/colliders';
+import { events } from './events';
+import { usePlayerStore } from '../store/playerStore';
 import type { PropInstance, WorldDefinition } from './worlds/types';
 
 const NPC_COLLIDER: ColliderSpec[] = [{ shape: 'cylinder', radius: 0.45, halfHeight: 0.8, at: [0, 0.6, 0] }];
+const SORTER_COLLIDER: ColliderSpec[] = [{ shape: 'box', half: [1.7, 2, 1.1], at: [0, 1.6, -0.6], blocksCamera: true }];
+/** Radians per second at which Pip rolls over when gravity flips. */
+const FLIP_RATE = 9;
+/** Nothing moves this many metres in one frame by itself. */
+const RESPAWN_DISTANCE = 4;
 
 /** Where a prop stands once the ground under it is known. */
-export function placeProp(prop: PropInstance, surface: PlanetSurface, position: Vector3, rotation: Quaternion): void {
-  position.copy(prop.dir).multiplyScalar(surface.radiusAt(prop.dir));
+export function placeProp(prop: PropInstance, bodies: readonly PlanetSurface[], position: Vector3, rotation: Quaternion): void {
+  bodies[prop.on ?? 0].pointAt(prop.dir, prop.lift ?? 0, position);
   standUpright(prop.dir, prop.facing, rotation);
 }
 
 /** One loaded planet and everything simulated on it. Only one exists at a time. */
 export class GameManager {
   readonly surface: PlanetSurface;
+  /** The planet, followed by its floating rocks. */
+  readonly bodies: PlanetSurface[];
   readonly gravity: PlanetGravity;
   readonly physics = new PhysicsWorld();
+  readonly platforms: Platforms;
+  readonly puzzle: Puzzle;
   readonly player: PlayerController;
   readonly camera: CameraRig;
   readonly places: Places;
@@ -37,6 +51,9 @@ export class GameManager {
 
   /** Simulated seconds since the planet was loaded. */
   time = 0;
+  /** The moment being drawn, slightly behind `time`. */
+  renderTime = 0;
+  gateOpen = false;
   /** Hardest landing since the last drawn frame. Whoever animates it sets it back to 0. */
   landing = 0;
   /** Player position blended between fixed steps, for smooth motion at any refresh rate. */
@@ -46,6 +63,8 @@ export class GameManager {
   readonly targets: Vector3[] = [];
   nearestTarget: Vector3 | null = null;
 
+  private openGate: (() => void) | null = null;
+  private readonly wantedUp = new Vector3();
   private accumulator = 0;
   private disposed = false;
   private nearby: PlaceId | null = null;
@@ -57,31 +76,49 @@ export class GameManager {
 
   private constructor(readonly world: WorldDefinition) {
     this.surface = new PlanetSurface(world.radius, world.segments, world.height);
-    this.gravity = new PlanetGravity(world.gravity);
-    this.places = new Places(this.surface, world.places);
-    this.critters = new Critters(this.surface, world.critters);
+    this.bodies = [this.surface];
+    for (const { dir, gap, radius, height } of world.islets ?? []) {
+      const centre = this.surface.pointAt(dir, gap + radius, new Vector3());
+      this.bodies.push(new PlanetSurface(radius, 7, height, centre));
+    }
+    const zones = (world.zones ?? []).map(({ dir, altitude, radius, pull, control }) => ({
+      centre: this.surface.pointAt(dir, altitude, new Vector3()), radius, pull, control,
+    }));
+    this.gravity = new PlanetGravity(world.gravity, this.bodies, zones);
+    this.places = new Places(this.bodies, world.places);
+    this.critters = new Critters(this.surface, world.critters, world.critterStyle);
+    this.puzzle = new Puzzle(world.places.map((place) => place.id));
+    this.platforms = new Platforms(this.surface, this.physics, world.platforms ?? []);
 
     const position = new Vector3();
     const rotation = new Quaternion();
     for (const prop of world.props) {
       const colliders = PROP_COLLIDERS[prop.kind];
       if (colliders.length === 0) continue;
-      placeProp(prop, this.surface, position, rotation);
+      placeProp(prop, this.bodies, position, rotation);
       this.physics.addStatic(colliders, position, rotation, prop.scale);
     }
     for (const place of world.places) {
       if (!(place.id in NPCS)) continue;
       standUpright(place.dir, place.facing, rotation);
-      this.physics.addStatic(NPC_COLLIDER, this.places.position(place.id), rotation, 1);
+      const shape = place.id === 'sorter' ? SORTER_COLLIDER : NPC_COLLIDER;
+      this.physics.addStatic(shape, this.places.position(place.id), rotation, 1);
+    }
+    if (world.gate) {
+      const { dir, facing } = world.gate;
+      this.openGate = this.physics.addStatic(
+        GATE_COLLIDER, this.surface.pointAt(dir, 0, position), standUpright(dir, facing, rotation), 1,
+      );
     }
     this.physics.step();
 
-    this.player = new PlayerController(this.surface, this.gravity, this.physics);
+    this.player = new PlayerController(this.gravity, this.physics, this.platforms, world.grip);
     this.player.spawn(world.spawn.dir, world.spawn.facing);
-    this.missions = new MissionManager(this.player, this.places, this.critters);
-    this.camera = new CameraRig(this.surface, this.physics);
+    this.missions = new MissionManager(this.player, this.places, this.critters, this.puzzle);
+    this.camera = new CameraRig(this.bodies, this.physics);
     this.camera.reset(this.player.position, this.player.up, this.player.facing);
-    this.blend(1);
+    this.blend(1, Infinity);
+    this.checkGate();
   }
 
   /** Advances the simulation by one rendered frame. While talking, the world moves but the delivery clock stops. */
@@ -89,6 +126,7 @@ export class GameManager {
     if (this.disposed) return;
     this.accumulator = Math.min(this.accumulator + dt, STEP * MAX_STEPS_PER_FRAME);
     while (this.accumulator >= STEP) {
+      this.platforms.advance(this.time + STEP);
       this.physics.step();
       this.player.step(STEP, intent, this.camera.heading);
       intent.jumpPressed = false;
@@ -97,7 +135,8 @@ export class GameManager {
       if (missionClock) this.missions.update(STEP, this.time, this.player.landingImpact);
       this.accumulator -= STEP;
     }
-    this.blend(this.accumulator / STEP);
+    this.blend(this.accumulator / STEP, dt);
+    this.checkGate();
     this.findNearby();
     this.findTargets();
   }
@@ -140,10 +179,14 @@ export class GameManager {
 
   private findTargets(): void {
     this.missions.targets(this.time, this.targets);
+    if (!useMissionStore.getState().active) {
+      const goal = nextGoal(this.world.id, usePlayerStore.getState().stars);
+      if (goal) this.targets.push(this.places.position(goal.place));
+    }
     this.nearestTarget = null;
     let best = Infinity;
     for (const target of this.targets) {
-      const distance = target.angleTo(this.renderPosition) * this.surface.baseRadius;
+      const distance = Math.max(target.angleTo(this.renderPosition) * this.surface.baseRadius, target.distanceTo(this.renderPosition));
       if (distance < best) {
         best = distance;
         this.nearestTarget = target;
@@ -153,8 +196,25 @@ export class GameManager {
     if (useMissionStore.getState().distance !== distance) useMissionStore.setState({ distance });
   }
 
-  private blend(alpha: number): void {
-    this.renderPosition.lerpVectors(this.player.previousPosition, this.player.position, alpha);
-    this.gravity.upAt(this.renderPosition, this.renderUp);
+  /** Blends the middle of Pip and not the feet, because that is the point Pip turns around when gravity flips. */
+  private blend(alpha: number, dt: number): void {
+    const { player, renderPosition, renderUp, wantedUp } = this;
+    const half = PLAYER.height / 2;
+    // After a respawn there is nothing to blend from, so Pip simply stands there.
+    if (renderPosition.distanceTo(player.position) > RESPAWN_DISTANCE) dt = Infinity;
+    renderPosition.copy(player.previousPosition).addScaledVector(player.previousUp, half);
+    renderPosition.lerp(wantedUp.copy(player.position).addScaledVector(player.up, half), alpha);
+    this.gravity.upAt(renderPosition, wantedUp, player.body);
+    turnUp(renderUp, wantedUp, FLIP_RATE * dt, player.facing);
+    renderPosition.addScaledVector(renderUp, -half);
+    this.renderTime = Math.max(0, this.time - (1 - alpha) * STEP);
+  }
+
+  private checkGate(): void {
+    const { gate } = this.world;
+    if (!gate || this.gateOpen || !usePlayerStore.getState().stars[gate.opensAfter]) return;
+    this.gateOpen = true;
+    this.openGate?.();
+    events.emit('gate:opened', { position: this.surface.pointAt(gate.dir, 0, new Vector3()) });
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PLANET_NAMES } from '../../data/planets';
 import { useGameStore } from '../../store/gameStore';
 import styles from './Overlay.module.css';
 
@@ -7,7 +8,7 @@ const CONTROLS = [
   ['Mouse', 'Look around'],
   ['Shift', 'Sprint'],
   ['Space', 'Jump, hold to go higher'],
-  ['E', 'Talk, pick up, deliver'],
+  ['E', 'Talk, pick up, deliver, board'],
   ['Tab', 'Deliveries'],
   ['Esc', 'Pause'],
 ];
@@ -16,8 +17,9 @@ const CONTROLS = [
 export function Overlay() {
   const phase = useGameStore((state) => state.phase);
   const error = useGameStore((state) => state.error);
+  const planet = useGameStore((state) => state.planet);
 
-  if (phase === 'loading') return <p className={styles.loading} role="status">Loading Verdant</p>;
+  if (phase === 'loading') return <p className={styles.loading} role="status">Loading {PLANET_NAMES[planet]}</p>;
   if (phase === 'error') {
     return (
       <div className={styles.screen}>
@@ -53,6 +55,11 @@ function StartCard({ paused }: { paused: boolean }) {
         <button ref={button} className={styles.button} type="button" onClick={() => useGameStore.getState().setPhase('playing')}>
           {paused ? 'Resume' : 'Start walking'}
         </button>
+        {paused && (
+          <button className={`${styles.button} ${styles.secondary}`} type="button" onClick={() => useGameStore.getState().setPhase('planets')}>
+            Planet map
+          </button>
+        )}
       </section>
     </div>
   );

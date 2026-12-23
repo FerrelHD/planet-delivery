@@ -55,6 +55,8 @@ export function Confetti() {
     const stop = [
       events.on('package:delivered', ({ position, last }) => burst(position, last ? 70 : 26, last ? 5.5 : 4, PARTY)),
       events.on('package:picked', ({ position }) => burst(position, 10, 2.5, DUST)),
+      events.on('puzzle:used', ({ position, right }) => burst(position, right ? 22 : 10, right ? 3.5 : 2, right ? ['#7ff0e0', '#f3e8c6'] : ['#565d61'])),
+      events.on('gate:opened', ({ position }) => burst(position, 60, 5, ['#7ff0e0', '#8b86a6'])),
       events.on('critter:caught', ({ position }) => burst(position, 14, 3, ['#e6bb48', '#f3e8c6'])),
     ];
     return () => {

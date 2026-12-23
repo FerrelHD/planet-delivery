@@ -1,10 +1,12 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { CAMERA } from '../config/tuning';
-import { carryTangent, damping, tangent } from '../math';
+import { carryTangent, damping, tangent, turnUp } from '../math';
 import type { PhysicsWorld } from '../physics/PhysicsWorld';
 import type { PlanetSurface } from '../planet/PlanetSurface';
 
 const TERRAIN_SAMPLES = 14;
+/** Radians per second. Only a change of gravity is fast enough to hit this. */
+const MAX_ROLL = 4.5;
 
 /**
  * Third-person orbit camera. `heading` is a direction lying on the surface that travels with
@@ -25,12 +27,13 @@ export class CameraRig {
 
   private readonly target = new Vector3();
   private readonly lastPlayerUp = new Vector3(0, 1, 0);
+  private readonly viewUp = new Vector3(0, 1, 0);
   private readonly offset = new Vector3();
   private readonly back = new Vector3();
   private readonly probe = new Vector3();
 
   constructor(
-    private readonly surface: PlanetSurface,
+    private readonly bodies: readonly PlanetSurface[],
     private readonly physics: PhysicsWorld,
   ) {}
 
@@ -55,7 +58,8 @@ export class CameraRig {
     if (partner) this.partnerPoint.copy(partner);
   }
 
-  update(dt: number, feet: Vector3, playerUp: Vector3, speedRatio: number, camera: PerspectiveCamera): void {
+  update(dt: number, feet: Vector3, realUp: Vector3, speedRatio: number, camera: PerspectiveCamera): void {
+    const playerUp = turnUp(this.viewUp.copy(this.lastPlayerUp), realUp, MAX_ROLL * dt, this.heading);
     carryTangent(this.heading, this.lastPlayerUp, playerUp);
     this.lastPlayerUp.copy(playerUp);
     this.up.lerp(playerUp, damping(CAMERA.upRate, dt)).normalize();
@@ -120,12 +124,15 @@ export class CameraRig {
   }
 
   private heightAboveGround(point: Vector3): number {
-    const length = point.length();
-    return length - this.surface.radiusAt(this.offset.copy(point).divideScalar(length));
+    let height = Infinity;
+    for (const body of this.bodies) height = Math.min(height, body.altitude(point));
+    return height;
   }
 
   private liftAboveGround(point: Vector3): void {
-    const height = this.heightAboveGround(point);
-    if (height < CAMERA.clearance) point.setLength(point.length() + CAMERA.clearance - height);
+    for (const body of this.bodies) {
+      const missing = CAMERA.clearance - body.altitude(point);
+      if (missing > 0) point.addScaledVector(this.offset.copy(point).sub(body.centre).normalize(), missing);
+    }
   }
 }

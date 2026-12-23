@@ -5,7 +5,7 @@ import type { NpcId } from '../../data/ids';
 import { NPCS } from '../../data/npcs';
 import { useDialogueStore } from '../../store/dialogueStore';
 import type { GameManager } from '../GameManager';
-import { carryTangent, damping, standUpright, tangent } from '../math';
+import { damping, standUpright, tangent } from '../math';
 import { createNpc } from './npcModels';
 import type { Place } from './Places';
 
@@ -30,12 +30,14 @@ function Npc({ game, place, id }: { game: GameManager; place: Place; id: NpcId }
   useFrame(({ clock }, frameTime) => {
     const dt = Math.min(frameTime, 0.05);
     const time = clock.elapsedTime + id.length * 1.7;
-    const near = game.distanceTo(id) < NOTICE_DISTANCE;
+    // The Sorter is a building with feelings. It looks, but it stays where it is.
+    const fixed = id === 'sorter';
+    const near = !fixed && game.distanceTo(id) < NOTICE_DISTANCE;
     if (near && !state.noticed) state.sinceNotice = 0;
     state.noticed = near;
     state.sinceNotice += dt;
 
-    if (near) carryTangent(state.wanted.copy(game.renderPosition).normalize().sub(place.dir), place.dir, place.dir);
+    if (near) tangent(state.wanted.copy(game.renderPosition).sub(game.places.position(id)), place.dir);
     else state.wanted.copy(state.home);
     if (state.wanted.dot(state.facing) < -0.98) state.facing.applyAxisAngle(place.dir, 0.2);
     tangent(state.facing.lerp(state.wanted, damping(5, dt)), place.dir);
@@ -53,8 +55,8 @@ function Npc({ game, place, id }: { game: GameManager; place: Place; id: NpcId }
     rig.body.scale.set(1 - breath * 0.012, 1 + breath * 0.018, 1 - breath * 0.012);
     rig.head.rotation.set(
       Math.sin(time * 9) * 0.09 * state.talk + breath * 0.02,
-      near ? 0 : Math.sin(time * 0.6) * 0.35,
-      Math.sin(time * 5.5) * 0.06 * state.talk + (id === 'bram' ? Math.sin(time * 9) * 0.16 * wave : 0),
+      near ? 0 : Math.sin(time * 0.6) * (fixed ? 0.12 : 0.35),
+      Math.sin(time * 5.5) * 0.06 * state.talk + (rig.arm ? 0 : Math.sin(time * 9) * 0.16 * wave),
     );
     // Arm hangs at rest, and swings up beside the head to wave.
     rig.arm?.rotation.set(0, 0, 0.1 + breath * 0.04 + wave * (2.3 + Math.sin(time * 14) * 0.35));

@@ -58,6 +58,15 @@
   background: var(--orange-light);
 }
 
+.secondary {
+  margin-top: 0.6rem;
+  background: transparent;
+}
+
+.secondary:hover {
+  background: #e4d6ac;
+}
+
 .button:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;

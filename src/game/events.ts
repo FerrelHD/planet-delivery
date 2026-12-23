@@ -8,6 +8,10 @@ export interface GameEvents {
   'package:picked': { position: Vector3 };
   'package:damaged': { condition: number };
   'package:delivered': { position: Vector3; last: boolean };
+  'mission:failed': { mission: MissionId };
+  /** Pip turned an antenna or touched a crystal, and it was the right thing to do or not. */
+  'puzzle:used': { position: Vector3; right: boolean };
+  'gate:opened': { position: Vector3 };
   'critter:caught': { position: Vector3 };
   'bonus:done': { mission: MissionId };
 }

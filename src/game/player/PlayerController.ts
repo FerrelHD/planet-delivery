@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { PLAYER } from '../config/tuning';
 import { carryTangent, damping, flatten, moveTowards, tangent } from '../math';
 import type { PhysicsWorld } from '../physics/PhysicsWorld';
+import type { Platforms } from '../physics/Platforms';
 import type { PlanetGravity } from '../planet/PlanetGravity';
 import type { GroundSample, PlanetSurface } from '../planet/PlanetSurface';
 
@@ -15,11 +16,15 @@ export interface MoveIntent {
   jumpHeld: boolean;
 }
 
+/** Ground with less grip than this also lets Pip slide downhill. */
+const SLIDE_BELOW = 0.6;
+
 /** Pip's movement. Pure simulation: it knows nothing about rendering, React or the keyboard. */
 export class PlayerController {
   /** Position of the feet. */
   readonly position = new Vector3();
   readonly previousPosition = new Vector3();
+  readonly previousUp = new Vector3(0, 1, 0);
   readonly velocity = new Vector3();
   readonly up = new Vector3(0, 1, 0);
   readonly facing = new Vector3(0, 0, 1);
@@ -29,11 +34,16 @@ export class PlayerController {
   /** Set by whatever Pip carries. */
   jumpScale = 1;
   sprintScale = 1;
+  /** The planet or floating rock that is pulling on Pip. */
+  body: PlanetSurface;
+  /** Least steering Pip keeps inside a gravity zone. */
+  stabilizer = 0;
 
   private coyote = 0;
   private buffer = 0;
   private jumping = false;
   private onProp = false;
+  private platform: number | null = null;
 
   private readonly spawnPosition = new Vector3();
   private readonly spawnFacing = new Vector3();
@@ -46,12 +56,17 @@ export class PlayerController {
   private readonly moved = new Vector3();
   private readonly oldUp = new Vector3();
   private readonly ledge = new Vector3();
+  private readonly chest = new Vector3();
 
   constructor(
-    private readonly surface: PlanetSurface,
     private readonly gravity: PlanetGravity,
     private readonly physics: PhysicsWorld,
-  ) {}
+    private readonly platforms: Platforms,
+    /** 1 is firm ground, 0 is frictionless. */
+    private readonly gripAt: (dir: Vector3) => number = () => 1,
+  ) {
+    this.body = gravity.bodies[0];
+  }
 
   /** Tangential speed, for animation. */
   get speed(): number {
@@ -63,7 +78,7 @@ export class PlayerController {
   }
 
   spawn(dir: Vector3, facing: Vector3): void {
-    this.spawnPosition.copy(dir).multiplyScalar(this.surface.radiusAt(dir));
+    this.gravity.bodies[0].pointAt(dir, 0, this.spawnPosition);
     this.spawnFacing.copy(facing);
     this.respawn();
   }
@@ -72,7 +87,10 @@ export class PlayerController {
     this.position.copy(this.spawnPosition);
     this.previousPosition.copy(this.position);
     this.velocity.set(0, 0, 0);
-    this.gravity.upAt(this.position, this.up);
+    this.body = this.gravity.bodies[0];
+    this.platform = null;
+    this.gravity.upAt(this.position, this.up, this.body);
+    this.previousUp.copy(this.up);
     tangent(this.facing.copy(this.spawnFacing), this.up);
     this.grounded = true;
     this.onProp = false;
@@ -92,7 +110,15 @@ export class PlayerController {
   step(dt: number, intent: MoveIntent, heading: Vector3): void {
     const { up, velocity, wish, along, ground } = this;
     this.previousPosition.copy(this.position);
+    this.previousUp.copy(up);
     this.landingImpact = 0;
+    if (this.platform !== null) {
+      this.platforms.carry(this.platform, this.position);
+      this.followGround();
+    }
+    const zone = this.gravity.zoneAt(this.chest.copy(this.position).addScaledVector(up, PLAYER.height / 2));
+    const grip = this.grounded && !this.onProp && this.body === this.gravity.bodies[0] ? this.gripAt(up) : 1;
+    const control = grip * (zone ? Math.max(zone.control, this.stabilizer) : 1);
 
     // Turn the stick direction into a direction on the surface.
     tangent(this.forward.copy(heading), up);
@@ -110,7 +136,11 @@ export class PlayerController {
     const rate = this.grounded
       ? pushing ? PLAYER.groundAcceleration : PLAYER.groundDeceleration
       : pushing ? PLAYER.airAcceleration : PLAYER.airDrag;
-    moveTowards(along, wish, rate * dt);
+    moveTowards(along, wish, rate * control * dt);
+    if (grip < SLIDE_BELOW) {
+      this.delta.copy(ground.normal);
+      along.addScaledVector(flatten(this.delta, up), this.gravity.strength * (SLIDE_BELOW - grip) * dt);
+    }
 
     if (pushing) this.turnTowards(wish, dt);
 
@@ -123,7 +153,7 @@ export class PlayerController {
       this.buffer = this.coyote = 0;
     }
 
-    let pull = this.gravity.strength;
+    let pull = this.gravity.strength * (zone?.pull ?? 1);
     if (climb < 0) pull *= PLAYER.fallGravityScale;
     else if (this.jumping && !intent.jumpHeld) pull *= PLAYER.shortHopGravityScale;
     climb = Math.max(climb - pull * dt, -PLAYER.maxFallSpeed);
@@ -135,15 +165,18 @@ export class PlayerController {
     climb = this.keepOnlyRealSpeed(climb, dt);
 
     // The surface curves away under the step just taken, so up has changed.
-    this.oldUp.copy(up);
-    this.gravity.upAt(this.position, up);
-    carryTangent(this.facing, this.oldUp, up);
-    flatten(along, up);
+    if (!this.changeBody(climb)) {
+      this.followGround();
+      flatten(along, up);
+    } else {
+      climb = velocity.dot(up);
+      along.copy(velocity).addScaledVector(up, -climb);
+    }
 
     const wasGrounded = this.grounded;
     const fallSpeed = -climb;
-    this.surface.sample(this.oldUp.copy(this.position).normalize(), ground);
-    const gap = this.position.length() - ground.radius;
+    this.body.sample(up, ground);
+    const gap = this.position.distanceTo(this.body.centre) - ground.radius;
     const reach = wasGrounded && !this.onProp ? PLAYER.groundSnap : 0;
 
     this.grounded = false;
@@ -152,13 +185,14 @@ export class PlayerController {
       this.grounded = this.onProp = true;
       climb = 0;
     } else if (gap <= 0 || (climb <= 0 && gap <= reach)) {
-      this.position.setLength(ground.radius);
+      this.position.copy(up).multiplyScalar(ground.radius).add(this.body.centre);
       if (climb <= 0) {
         this.grounded = true;
         climb = 0;
       }
     }
 
+    this.platform = this.onProp ? this.physics.platformBelow(this.position, up) : null;
     if (this.grounded) {
       this.jumping = false;
       if (!wasGrounded) this.landingImpact = fallSpeed;
@@ -167,7 +201,30 @@ export class PlayerController {
     velocity.copy(along).addScaledVector(up, climb);
 
     const distance = this.position.length();
-    if (!(distance > this.surface.baseRadius * 0.5 && distance < this.surface.baseRadius * 4)) this.respawn();
+    const { baseRadius } = this.gravity.bodies[0];
+    if (!(distance > baseRadius * 0.5 && distance < baseRadius * 4)) this.respawn();
+  }
+
+  private followGround(): void {
+    this.oldUp.copy(this.up);
+    this.gravity.upAt(this.position, this.up, this.body);
+    carryTangent(this.facing, this.oldUp, this.up);
+  }
+
+  /** Falls towards another body once it is the closer one, turning around the middle of Pip and not the feet. */
+  private changeBody(climb: number): boolean {
+    const { up, chest, position } = this;
+    chest.copy(position).addScaledVector(up, PLAYER.height / 2);
+    const next = this.gravity.bodyAt(chest, this.body);
+    if (next === this.body) return false;
+    this.velocity.copy(this.along).addScaledVector(up, climb);
+    this.body = next;
+    this.gravity.upAt(chest, up, next);
+    position.copy(chest).addScaledVector(up, -PLAYER.height / 2);
+    tangent(this.facing, up);
+    this.grounded = this.onProp = this.jumping = false;
+    this.coyote = 0;
+    return true;
   }
 
   /** Walls and ceilings take speed away, so Pip does not keep pushing into them. */

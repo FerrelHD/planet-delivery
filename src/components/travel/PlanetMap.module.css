@@ -1,0 +1,39 @@
+.planet {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+.planet button {
+  margin-top: 0 !important;
+}
+
+/* Flying is what Pip came for, so it gets the accent and staying does not. */
+.planet .fly {
+  background: var(--orange);
+}
+
+.planet .fly:hover {
+  background: var(--orange-light);
+}
+
+.stay {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.warning {
+  margin-top: 0.4rem !important;
+  font-weight: 700;
+}
+
+@media (max-width: 34rem) {
+  .planet {
+    grid-template-columns: 4rem 1fr;
+  }
+
+  .planet > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}

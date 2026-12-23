@@ -29,6 +29,8 @@ export class PhysicsWorld {
   private readonly rotation = new Quaternion();
   private readonly centre = new Vector3();
   private readonly down = new Vector3();
+  /** Platform number by collider handle. */
+  private readonly platforms = new Map<number, number>();
 
   constructor() {
     this.world.timestep = STEP;
@@ -44,20 +46,45 @@ export class PhysicsWorld {
     this.controller.enableSnapToGround(0.2);
   }
 
-  addStatic(specs: readonly ColliderSpec[], position: Vector3, rotation: Quaternion, scale: number): void {
+  /** Returns a function that takes the shapes away again. */
+  addStatic(specs: readonly ColliderSpec[], position: Vector3, rotation: Quaternion, scale: number): () => void {
     const local = new Vector3();
-    for (const spec of specs) {
+    const colliders = specs.map((spec) => {
       local.set(0, 0, 0);
       if (spec.shape !== 'hull') local.fromArray(spec.at);
       local.multiplyScalar(scale).applyQuaternion(rotation).add(position);
       const memberOf = SOLID | (spec.blocksCamera ? CAMERA_BLOCKER : 0);
-      this.world.createCollider(
+      return this.world.createCollider(
         describe(spec, scale)
           .setTranslation(local.x, local.y, local.z)
           .setRotation(rotation)
           .setCollisionGroups(groups(memberOf, 0xffff)),
       );
-    }
+    });
+    return () => {
+      if (!this.disposed) colliders.forEach((collider) => this.world.removeCollider(collider, false));
+    };
+  }
+
+  /** Adds a box that moves. Returns the function that moves it. */
+  addPlatform(half: readonly [number, number, number], index: number): (centre: Vector3, rotation: Quaternion) => void {
+    const collider = this.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(...half).setCollisionGroups(groups(SOLID, 0xffff)),
+    );
+    this.platforms.set(collider.handle, index);
+    return (centre, rotation) => {
+      collider.setTranslation(centre);
+      collider.setRotation(rotation);
+    };
+  }
+
+  /** The number of the platform right under Pip's feet, or null. */
+  platformBelow(feet: Vector3, up: Vector3): number | null {
+    if (this.platforms.size === 0) return null;
+    const reach = PLAYER.height / 2;
+    const ray = new RAPIER.Ray(this.centre.copy(feet).addScaledVector(up, reach), this.down.copy(up).negate());
+    const hit = this.world.castRay(ray, reach + 0.25, true, undefined, groups(CHARACTER, SOLID));
+    return hit ? (this.platforms.get(hit.collider.handle) ?? null) : null;
   }
 
   /** Refreshes the spatial index. Call once per fixed step. */

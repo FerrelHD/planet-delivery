@@ -1,17 +1,15 @@
 import { Vector3 } from 'three';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { PlaceId } from '../src/data/ids';
 import { MISSIONS } from '../src/data/missions';
 import { PLAYER, STEP } from '../src/game/config/tuning';
 import type { GameManager } from '../src/game/GameManager';
-import { tangent } from '../src/game/math';
-import { closeResults, missionStatus } from '../src/game/missions/MissionManager';
+import { missionStatus } from '../src/game/missions/MissionManager';
 import { Parcel } from '../src/game/missions/Parcel';
 import { useDialogueStore } from '../src/store/dialogueStore';
 import { useGameStore } from '../src/store/gameStore';
 import { useMissionStore } from '../src/store/missionStore';
 import { usePlayerStore } from '../src/store/playerStore';
-import { intent, loadVerdant } from './helpers';
+import { active, Bot, finishTalking, intent, loadVerdant, phase, prompt } from './helpers';
 
 let game: GameManager;
 beforeAll(async () => {
@@ -25,57 +23,10 @@ beforeEach(() => {
   game.player.respawn();
 });
 
-const phase = () => useGameStore.getState().phase;
-const prompt = () => useGameStore.getState().prompt;
-const active = () => useMissionStore.getState().active;
-
-function finishTalking() {
-  for (let i = 0; i < 20 && phase() === 'dialogue'; i++) useDialogueStore.getState().advance();
-}
-
-/** Walks there like a player would, steering around whatever is in the way. Returns the seconds it took. */
-function walkTo(goal: () => Vector3, reached: () => boolean, options: { sprint?: boolean; jump?: boolean } = {}): number {
-  const { player } = game;
-  let detour = 0;
-  let detourSide = 1;
-  const last = player.position.clone();
-  for (let i = 0; i < 120 / STEP; i++) {
-    if (i > 0 && reached()) return i * STEP;
-    tangent(game.camera.heading.copy(goal()).sub(player.position), player.up);
-    if (i % 30 === 29) {
-      if (player.position.distanceTo(last) < 1) {
-        detour = 50;
-        detourSide = -detourSide;
-      }
-      last.copy(player.position);
-    }
-    if (detour-- > 0) game.camera.heading.applyAxisAngle(player.up, detourSide * 1.3);
-    const close = goal().angleTo(player.position) * game.world.radius < 2.5;
-    const jump = Boolean(options.jump) && close && i % 40 < 20;
-    game.update(STEP + 1e-9, intent({ y: 1, sprint: options.sprint ?? true, jumpPressed: jump && i % 40 === 0, jumpHeld: jump }));
-  }
-  throw new Error(`Could not reach the goal, stuck near ${player.position.toArray().map((n) => n.toFixed(1))}`);
-}
-
-function goAndPress(place: PlaceId, label: string) {
-  walkTo(() => game.places.position(place), () => prompt() === label);
-  game.interact();
-}
-
-function acceptFrom(npc: 'bram' | 'tilda') {
-  goAndPress(npc, `Talk to ${npc === 'bram' ? 'Bram' : 'Tilda'}`);
-  expect(phase()).toBe('dialogue');
-  finishTalking();
-}
-
-function result() {
-  expect(phase()).toBe('results');
-  const value = useMissionStore.getState().result!;
-  closeResults();
-  finishTalking();
-  expect(phase()).toBe('playing');
-  return value;
-}
+const walkTo: Bot['walkTo'] = (...args) => new Bot(game).walkTo(...args);
+const goAndPress: Bot['goAndPress'] = (...args) => new Bot(game).goAndPress(...args);
+const acceptFrom: Bot['accept'] = (npc) => new Bot(game).accept(npc);
+const result = () => new Bot(game).result();
 
 describe('Verdant deliveries, played on foot', () => {
   it('finishes all three missions from first hello to payment', () => {
@@ -141,7 +92,7 @@ describe('Verdant deliveries, played on foot', () => {
     game.missions.cancel();
     expect(active()).toBeNull();
     game.update(STEP + 1e-9, intent());
-    expect(game.nearestTarget).toBeNull();
+    expect(game.targets).toEqual([game.places.position('bram')]);
     acceptFrom('bram');
     expect(active()!.id).toBe('V1');
   });

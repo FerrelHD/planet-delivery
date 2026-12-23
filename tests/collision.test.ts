@@ -16,7 +16,7 @@ const rotation = new Quaternion();
 
 /** How deep a point is inside a prop's box and cylinder shapes. Zero when outside. */
 function depthInside(prop: PropInstance, point: Vector3): number {
-  placeProp(prop, game.surface, position, rotation);
+  placeProp(prop, game.bodies, position, rotation);
   const local = point.clone().sub(position).applyQuaternion(rotation.clone().invert()).divideScalar(prop.scale);
   let deepest = 0;
   for (const spec of PROP_COLLIDERS[prop.kind]) {
@@ -43,7 +43,7 @@ function walkInto(kind: PropKind, seconds: number, jump = false) {
 describe('collision with props', () => {
   it('stops at a house wall', () => {
     const prop = walkInto('house', 3);
-    placeProp(prop, game.surface, position, rotation);
+    placeProp(prop, game.bodies, position, rotation);
     const local = game.player.position.clone().sub(position).applyQuaternion(rotation.clone().invert());
     expect(local.z).toBeGreaterThan(1.4);
   });

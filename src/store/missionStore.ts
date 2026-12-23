@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { MissionId, PlaceId } from '../data/ids';
+import type { MissionId, PlaceId, PlanetId } from '../data/ids';
 
 /** The delivery being carried out, as the interface needs to see it. */
 export interface ActiveMission {
@@ -14,6 +14,8 @@ export interface ActiveMission {
   condition: number;
   seconds: number;
   bonusDone: boolean;
+  /** Antennas or crystals that are right so far. */
+  solved: number;
 }
 
 export interface MissionResult {
@@ -24,6 +26,8 @@ export interface MissionResult {
   care: { text: string; done: boolean };
   bonus: { text: string; done: boolean };
   levelUp: number | null;
+  /** The planet this delivery opened, if any. */
+  opened: PlanetId | null;
 }
 
 interface MissionState {

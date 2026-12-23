@@ -25,7 +25,15 @@ export type PropKind =
   | 'crate'
   | 'signpost'
   | 'tuft'
-  | 'flower';
+  | 'flower'
+  // Dusty
+  | 'cactus' | 'mesa' | 'pillar' | 'ruin' | 'buggy' | 'lamp' | 'depot' | 'flag' | 'drytuft' | 'bone'
+  // Glacia
+  | 'snowpine' | 'spikes' | 'igloo' | 'arch' | 'desk' | 'drift'
+  // Vortex
+  | 'spire' | 'frond' | 'glowcap' | 'tent' | 'tower' | 'antennaBase' | 'lookout'
+  // Eclipse
+  | 'deadtree' | 'monolith' | 'shard' | 'crystalBase' | 'wall' | 'pipe';
 
 /** Triangular prism, used for pitched roofs. The ridge runs along X. */
 function roof(halfWidth: number, halfDepth: number, eaves: number, ridge: number): ColliderSpec {
@@ -61,4 +69,49 @@ export const PROP_COLLIDERS: Record<PropKind, ColliderSpec[]> = {
   signpost: [{ shape: 'cylinder', radius: 0.12, halfHeight: 1, at: [0, 0.8, 0] }],
   tuft: [],
   flower: [],
+
+  cactus: [{ shape: 'cylinder', radius: 0.34, halfHeight: 1.2, at: [0, 0.9, 0] }],
+  // Columns: the flat top is at y = 0 and the rest hangs below it, so `lift` is the height of the top.
+  mesa: [{ shape: 'cylinder', radius: 2.9, halfHeight: 4, at: [0, -4, 0], blocksCamera: true }],
+  pillar: [{ shape: 'cylinder', radius: 1.2, halfHeight: 3.5, at: [0, -3.5, 0] }],
+  ruin: [
+    { shape: 'box', half: [1.8, 1.2, 0.2], at: [0, 0.9, -1.3], blocksCamera: true },
+    { shape: 'box', half: [0.2, 0.9, 1.2], at: [-1.6, 0.6, 0], blocksCamera: true },
+    { shape: 'box', half: [0.2, 0.5, 0.6], at: [1.6, 0.3, -0.7] },
+  ],
+  buggy: [{ shape: 'box', half: [0.8, 0.5, 1.4], at: [0, 0.5, 0] }],
+  lamp: [{ shape: 'cylinder', radius: 0.14, halfHeight: 1.3, at: [0, 1, 0] }],
+  depot: [{ shape: 'box', half: [2.5, 1.5, 1.5], at: [0, 0.9, -0.6], blocksCamera: true }],
+  flag: [{ shape: 'cylinder', radius: 0.1, halfHeight: 1.6, at: [0, 1.6, 0] }],
+  drytuft: [],
+  bone: [],
+
+  snowpine: [{ shape: 'cylinder', radius: 0.24, halfHeight: 1.6, at: [0, 1.3, 0] }],
+  spikes: [{ shape: 'cylinder', radius: 0.62, halfHeight: 1, at: [0, 0.6, 0] }],
+  igloo: [{ shape: 'ball', radius: 1.9, at: [0, 0, 0], blocksCamera: true }],
+  arch: [
+    { shape: 'box', half: [0.55, 2.2, 0.55], at: [-2.2, 1.7, 0] },
+    { shape: 'box', half: [0.55, 2.2, 0.55], at: [2.2, 1.7, 0] },
+    { shape: 'box', half: [2.7, 0.45, 0.55], at: [0, 4.3, 0] },
+  ],
+  desk: [{ shape: 'box', half: [0.75, 0.5, 0.42], at: [0, 0.35, 0] }],
+  drift: [],
+
+  spire: [{ shape: 'cylinder', radius: 0.32, halfHeight: 1.6, at: [0, 1.2, 0] }],
+  frond: [],
+  glowcap: [],
+  tent: [{ shape: 'cylinder', radius: 1.55, halfHeight: 1.3, at: [0, 0.9, 0], blocksCamera: true }],
+  tower: [{ shape: 'cylinder', radius: 0.95, halfHeight: 4.5, at: [0, 4, 0], blocksCamera: true }],
+  antennaBase: [{ shape: 'cylinder', radius: 0.5, halfHeight: 0.8, at: [0, 0.5, 0] }],
+  lookout: [{ shape: 'box', half: [0.4, 0.5, 0.35], at: [-0.7, 0.3, 0] }],
+
+  deadtree: [{ shape: 'cylinder', radius: 0.26, halfHeight: 1.3, at: [0, 1, 0] }],
+  monolith: [{ shape: 'box', half: [0.5, 1.5, 0.28], at: [0, 1.1, 0], blocksCamera: true }],
+  shard: [],
+  crystalBase: [{ shape: 'cylinder', radius: 0.6, halfHeight: 1, at: [0, 0.8, 0] }],
+  // Higher than the best boots can jump.
+  wall: [{ shape: 'box', half: [1.4, 3, 0.35], at: [0, 2.4, 0], blocksCamera: true }],
+  pipe: [{ shape: 'box', half: [0.5, 0.7, 0.5], at: [0, 0.5, 0] }],
 };
+
+export const GATE_COLLIDER: ColliderSpec[] = [{ shape: 'box', half: [1.3, 2.8, 0.2], at: [0, 2.2, 0], blocksCamera: true }];

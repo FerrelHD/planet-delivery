@@ -8,7 +8,9 @@ import { input } from './input/Input';
 import { MissionScene } from './missions/MissionScene';
 import { Npcs } from './npc/NPC';
 import { Planet } from './planet/Planet';
+import { Mechanisms } from './planet/Mechanisms';
 import { Sky } from './planet/Sky';
+import { Weather } from './planet/Weather';
 import { Player } from './player/Player';
 import { Confetti } from './rendering/Confetti';
 
@@ -20,14 +22,27 @@ export function GameCanvas({ game }: { game: GameManager }) {
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       camera={{ fov: CAMERA.fov, near: 0.1, far: 400 }}
     >
+      {/* A new key per planet, so nothing of the old one stays behind. */}
+      <World key={game.world.id} game={game} />
+      <Confetti />
+    </Canvas>
+  );
+}
+
+function World({ game }: { game: GameManager }) {
+  // Only once nothing draws it any more.
+  useEffect(() => () => game.dispose(), [game]);
+  return (
+    <>
       <GameLoop game={game} />
       <Sky game={game} />
+      <Weather game={game} />
       <Planet game={game} />
+      <Mechanisms game={game} />
       <Player game={game} />
       <Npcs game={game} />
       <MissionScene game={game} />
-      <Confetti />
-    </Canvas>
+    </>
   );
 }
 

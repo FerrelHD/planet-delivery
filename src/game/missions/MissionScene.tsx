@@ -5,6 +5,7 @@ import { useGameStore } from '../../store/gameStore';
 import type { GameManager } from '../GameManager';
 import { standUpright, tangent } from '../math';
 import { ModelBuilder } from '../rendering/ModelBuilder';
+import { CARGO_MODELS, gear } from '../player/cargoModels';
 import { propMaterial, signalMaterial } from '../rendering/materials';
 
 const ORANGE = '#ff8a35';
@@ -16,7 +17,7 @@ export function MissionScene({ game }: { game: GameManager }) {
     <>
       <GuideArrow game={game} />
       <Markers game={game} />
-      <Bees game={game} />
+      {game.critters.style === 'bee' ? <Bees game={game} /> : <Finds game={game} />}
     </>
   );
 }
@@ -40,7 +41,10 @@ function GuideArrow({ game }: { game: GameManager }) {
     const { phase } = useGameStore.getState();
     mesh.visible = target !== null && phase === 'playing' && target.distanceTo(game.renderPosition) > 3.2;
     if (!target || !mesh.visible) return;
-    tangent(direction.copy(target).sub(game.renderPosition), game.renderUp);
+    direction.copy(target).sub(game.renderPosition);
+    // Straight overhead there is no way to point along the ground.
+    if (direction.addScaledVector(game.renderUp, -direction.dot(game.renderUp)).length() < 1.2) return void (mesh.visible = false);
+    tangent(direction, game.renderUp);
     mesh.position
       .copy(game.renderPosition)
       .addScaledVector(direction, 1.25 + Math.sin(clock.elapsedTime * 5) * 0.08)
@@ -69,7 +73,7 @@ function Markers({ game }: { game: GameManager }) {
       const target = game.targets[i];
       group.visible = playing && target !== undefined;
       if (!target) return;
-      up.copy(target).normalize();
+      game.gravity.upAt(target, up, game.gravity.bodyAt(target));
       group.position.copy(target);
       group.quaternion.setFromUnitVectors(Y_AXIS, up);
       const [arrow, beam] = group.children;
@@ -87,6 +91,31 @@ function Markers({ game }: { game: GameManager }) {
         <meshBasicMaterial color={ORANGE} transparent opacity={0.38} depthWrite={false} fog={false} />
       </mesh>
     </group>
+  ));
+}
+
+/** Frozen letters and lost machine parts, slowly turning above the ground. */
+function Finds({ game }: { game: GameManager }) {
+  const meshes = useRef<(Mesh | null)[]>([]);
+  const geometry = useMemo(() => (game.critters.style === 'part' ? gear() : CARGO_MODELS.G2()), [game]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const scratch = useMemo(() => ({ up: new Vector3(), forward: new Vector3() }), []);
+
+  useFrame(() => {
+    const { up, forward } = scratch;
+    meshes.current.forEach((mesh, i) => {
+      if (!mesh) return;
+      mesh.visible = game.missions.collecting && !game.critters.caught[i];
+      if (!mesh.visible) return;
+      game.critters.positionAt(i, game.time, mesh.position);
+      up.copy(mesh.position).normalize();
+      standUpright(up, tangent(forward.set(0.3, 1, 0.2), up).applyAxisAngle(up, game.time * 1.4 + i), mesh.quaternion);
+      mesh.position.addScaledVector(up, -0.35);
+    });
+  });
+
+  return game.critters.spots.map((_, i) => (
+    <mesh key={i} ref={(mesh) => void (meshes.current[i] = mesh)} geometry={geometry} material={propMaterial} scale={1.5} visible={false} />
   ));
 }
 

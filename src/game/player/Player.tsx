@@ -75,8 +75,9 @@ function BlobShadow({ game }: { game: GameManager }) {
     if (!shadow) return;
     const { ground, down, chest } = scratch;
     const up = game.renderUp;
-    game.surface.sample(up, ground);
-    let height = game.renderPosition.length() - ground.radius;
+    const { body } = game.player;
+    body.sample(up, ground);
+    let height = game.renderPosition.distanceTo(body.centre) - ground.radius;
     let normal = ground.normal;
 
     chest.copy(game.renderPosition).addScaledVector(up, 0.5);

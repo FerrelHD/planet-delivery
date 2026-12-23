@@ -2,12 +2,14 @@ import { Raycaster, BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, Ve
 import { describe, expect, it } from 'vitest';
 import { createRng, randomDirection } from '../src/game/math';
 import { PlanetSurface } from '../src/game/planet/PlanetSurface';
-import { createVerdant } from '../src/game/worlds/verdant';
+import { PLANETS } from '../src/data/planets';
+import { WORLDS } from '../src/game/worlds';
 
-const world = createVerdant();
-const surface = new PlanetSurface(world.radius, world.segments, world.height);
+const planets = await Promise.all(PLANETS.map(async ({ id }) => ({ id, world: await WORLDS[id]() })));
 
-describe('planet surface', () => {
+describe.each(planets)('surface of $id', ({ world }) => {
+  const surface = new PlanetSurface(world.radius, world.segments, world.height);
+
   it('matches the rendered triangles exactly', () => {
     const indices: number[] = [];
     surface.forEachTriangle((a, b, c) => indices.push(a, b, c));
@@ -33,11 +35,17 @@ describe('planet surface', () => {
     const rng = createRng(6);
     const sample = { radius: 0, normal: new Vector3() };
     let steepest = 0;
+    let where = '';
     for (let i = 0; i < 40000; i++) {
       const dir = randomDirection(rng);
       surface.sample(dir, sample);
-      steepest = Math.max(steepest, (sample.normal.angleTo(dir) * 180) / Math.PI);
+      const slope = (sample.normal.angleTo(dir) * 180) / Math.PI;
+      if (slope <= steepest) continue;
+      steepest = slope;
+      const distance = (place: { dir: Vector3 }) => place.dir.angleTo(dir) * world.radius;
+      const closest = [...world.places].sort((a, b) => distance(a) - distance(b))[0];
+      where = `${distance(closest).toFixed(1)} m from ${closest.id}`;
     }
-    expect(steepest).toBeLessThan(42);
+    expect(steepest, where).toBeLessThan(42);
   });
 });

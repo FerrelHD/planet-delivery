@@ -2,23 +2,24 @@ import { BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, Quatern
 import { placeProp } from '../GameManager';
 import { PROP_COLLIDERS, type PropKind } from '../props/colliders';
 import { PROP_MODELS } from '../props/models';
-import { propMaterial } from '../rendering/materials';
+import { glowMaterial, propMaterial } from '../rendering/materials';
 import type { PropInstance, WorldDefinition } from '../worlds/types';
 import type { PlanetSurface } from './PlanetSurface';
 
 /** One ground texture repeat covers this many metres. */
 const TEXTURE_SIZE = 4;
 
-/** Turns the physics surface into a coloured, textured mesh. */
-export function buildGroundGeometry(world: WorldDefinition, surface: PlanetSurface): BufferGeometry {
-  const triangles = 20 * world.segments ** 2;
+/** Turns the physics surface of the planet, or of one of its floating rocks, into a coloured, textured mesh. */
+export function buildGroundGeometry(world: WorldDefinition, bodies: readonly PlanetSurface[], index: number): BufferGeometry {
+  const surface = bodies[index];
+  const triangles = 20 * surface.segments ** 2;
   const position = new Float32Array(triangles * 9);
   const normal = new Float32Array(triangles * 9);
   const color = new Float32Array(triangles * 9);
   const uv = new Float32Array(triangles * 6);
 
   const smooth = smoothNormals(surface);
-  const vertexColors = paintVertices(world, surface, smooth);
+  const vertexColors = paintVertices(world, surface, index, smooth);
 
   const corner = new Vector3();
   const middle = new Vector3();
@@ -76,10 +77,10 @@ function smoothNormals(surface: PlanetSurface): Float32Array {
   return result;
 }
 
-function paintVertices(world: WorldDefinition, surface: PlanetSurface, normals: Float32Array): Float32Array {
+function paintVertices(world: WorldDefinition, surface: PlanetSurface, index: number, normals: Float32Array): Float32Array {
   const result = new Float32Array(surface.positions.length);
   const shadows = world.props
-    .filter((prop) => PROP_COLLIDERS[prop.kind].length > 0)
+    .filter((prop) => PROP_COLLIDERS[prop.kind].length > 0 && (prop.on ?? 0) === index)
     .map((prop) => ({ dir: prop.dir, reach: (SHADE_REACH[prop.kind] ?? 0.9) * prop.scale }));
   const dir = new Vector3();
   const normal = new Vector3();
@@ -91,7 +92,7 @@ function paintVertices(world: WorldDefinition, surface: PlanetSurface, normals: 
     // Baked ambient occlusion: the ground is darker around the foot of each prop.
     let light = 1;
     for (const { dir: at, reach } of shadows) {
-      const distance = Math.sqrt(Math.max(0, 2 - 2 * at.dot(dir))) * world.radius;
+      const distance = Math.sqrt(Math.max(0, 2 - 2 * at.dot(dir))) * surface.baseRadius;
       if (distance < reach * 1.6) light = Math.min(light, 0.6 + 0.4 * Math.max(0, distance / reach - 0.6));
     }
     color.multiplyScalar(light).toArray(result, i);
@@ -101,10 +102,14 @@ function paintVertices(world: WorldDefinition, surface: PlanetSurface, normals: 
 
 const SHADE_REACH: Partial<Record<PropKind, number>> = {
   tree: 1.4, pine: 1.3, elder: 3.4, rock: 1.2, house: 2.4, station: 3.6, rocket: 2.2, fence: 0.7,
+  mesa: 3.4, pillar: 1.6, depot: 2.6, igloo: 2.2, tower: 1.8, tent: 2, wall: 1.6, spikes: 1.1,
 };
 
+/** These shine by themselves, which is what makes the dark planets readable. */
+const GLOWING = new Set<PropKind>(['shard', 'glowcap', 'lamp']);
+
 /** One instanced mesh per kind of prop. */
-export function buildPropMeshes(world: WorldDefinition, surface: PlanetSurface): InstancedMesh[] {
+export function buildPropMeshes(world: WorldDefinition, bodies: readonly PlanetSurface[]): InstancedMesh[] {
   const byKind = new Map<PropKind, PropInstance[]>();
   for (const prop of world.props) byKind.set(prop.kind, [...(byKind.get(prop.kind) ?? []), prop]);
 
@@ -114,10 +119,10 @@ export function buildPropMeshes(world: WorldDefinition, surface: PlanetSurface):
   const scale = new Vector3();
   const white = new Color(1, 1, 1);
   return [...byKind].map(([kind, props]) => {
-    const mesh = new InstancedMesh(PROP_MODELS[kind](), propMaterial, props.length);
+    const mesh = new InstancedMesh(PROP_MODELS[kind](), GLOWING.has(kind) ? glowMaterial : propMaterial, props.length);
     mesh.name = kind;
     props.forEach((prop, i) => {
-      placeProp(prop, surface, position, rotation);
+      placeProp(prop, bodies, position, rotation);
       mesh.setMatrixAt(i, matrix.compose(position, rotation, scale.setScalar(prop.scale)));
       mesh.setColorAt(i, prop.tint ?? white);
     });

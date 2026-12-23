@@ -1,4 +1,8 @@
 import type { Line, MissionId, NpcId, PlaceId, PlanetId } from './ids';
+import { DUSTY } from './missions/dusty';
+import { ECLIPSE } from './missions/eclipse';
+import { GLACIA } from './missions/glacia';
+import { VORTEX } from './missions/vortex';
 
 /** What a parcel does to the trip. */
 export type Trait =
@@ -15,19 +19,31 @@ export type MissionStep =
   | { kind: 'pickup'; at: PlaceId; objective: string }
   | { kind: 'collect'; count: number; objective: string }
   /** Several stops can be visited in any order. */
-  | { kind: 'deliver'; stops: { at: PlaceId; lines?: Line[] }[]; objective: string };
+  | {
+      kind: 'deliver';
+      stops: { at: PlaceId; lines?: Line[]; prompt?: string }[];
+      objective: string;
+      /** The address is unknown: no arrow until Pip is close, or has searched for a while. */
+      hidden?: boolean;
+    }
+  /** Turn every antenna until it faces the tower. */
+  | { kind: 'align'; dials: PlaceId[]; objective: string }
+  /** Light crystals in this order. A wrong one puts them all out. */
+  | { kind: 'light'; order: PlaceId[]; objective: string };
 
 export type Bonus = { text: string } & (
   | { kind: 'visit'; place: PlaceId }
   | { kind: 'firstStop'; place: PlaceId }
   | { kind: 'midairCatch' }
+  /** Solve the puzzle without a single wrong move. */
+  | { kind: 'flawless' }
 );
 
 export interface MissionDefinition {
   id: MissionId;
   title: string;
   description: string;
-  type: 'Standard' | 'Multi-stop' | 'Collect and deliver';
+  type: 'Standard' | 'Multi-stop' | 'Collect and deliver' | 'Timed' | 'Exploration' | 'Puzzle' | 'Multi-stage' | 'Final delivery';
   planet: PlanetId;
   /** Main missions open the next planet. */
   main: boolean;
@@ -42,6 +58,8 @@ export interface MissionDefinition {
   parSeconds: number;
   bonus: Bonus;
   reward: { coins: number; xp: number };
+  /** Over this time the parcel goes back to where it came from. */
+  limit?: { seconds: number; lines: Line[] };
   /** Said over the radio after the results screen. */
   outro?: Line[];
 }
@@ -119,6 +137,7 @@ export const MISSIONS: Record<MissionId, MissionDefinition> = {
     outro: [
       { who: 'bram', text: "All three? Before lunch? Hm. The label printer just woke up on its own." },
       { who: 'bram', text: "Every label says the same thing. 'RETURN TO SORTER'. We do not have a Sorter." },
+      { who: 'bram', text: "Your rocket is fuelled, and it is pointing at Dusty. I would take the hint." },
     ],
   },
 
@@ -160,6 +179,10 @@ export const MISSIONS: Record<MissionId, MissionDefinition> = {
     bonus: { kind: 'midairCatch', text: 'Catch a bee in mid-air' },
     reward: { coins: 50, xp: 100 },
   },
+  ...DUSTY,
+  ...GLACIA,
+  ...VORTEX,
+  ...ECLIPSE,
 };
 
 export const MISSION_LIST = Object.values(MISSIONS);
