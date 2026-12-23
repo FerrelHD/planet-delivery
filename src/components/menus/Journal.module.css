@@ -1,0 +1,96 @@
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.75rem;
+  margin: 0.6rem 0 0;
+}
+
+.totals div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.totals dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.part {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 3px dashed var(--ink);
+}
+
+.table {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table thead th {
+  font-weight: 400;
+}
+
+.table th,
+.table td {
+  padding: 0.2rem 0.5rem 0.2rem 0;
+  white-space: nowrap;
+}
+
+.planet {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.full {
+  font-weight: 700;
+}
+
+.letters,
+.album {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Written on paper that is a little lighter than the clipboard. */
+.letters li {
+  margin-bottom: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  background: #fbf5e2;
+  border: 2px solid var(--ink);
+}
+
+.letters .from {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.6rem;
+}
+
+.album li {
+  display: grid;
+  gap: 0.25rem;
+  place-content: center;
+  justify-items: center;
+  min-height: 6.5rem;
+  padding: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.stamp {
+  background: #fbf5e2;
+  border: 4px dotted var(--ink);
+}
+
+.gap {
+  border: 2px dashed var(--ink);
+}

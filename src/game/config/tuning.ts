@@ -16,6 +16,7 @@ export const PLAYER = {
   airDrag: 3,
   turnRate: 13,
 
+  /** Without Rocket Boots. The levels are in data/upgrades.ts. */
   jumpHeight: 2,
   /** Falling faster than rising keeps jumps from feeling floaty. */
   fallGravityScale: 1.35,

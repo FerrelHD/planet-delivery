@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { DialogueBox } from '../components/dialogue/DialogueBox';
 import { Hud } from '../components/hud/Hud';
+import { Journal } from '../components/menus/Journal';
 import { MissionBoard } from '../components/menus/MissionBoard';
 import { Results } from '../components/menus/Results';
+import { Shop } from '../components/menus/Shop';
 import { FLIGHT_MS, Flight } from '../components/travel/Flight';
 import { PlanetMap } from '../components/travel/PlanetMap';
 import { Overlay } from '../components/ui/Overlay';
 import { GameCanvas } from '../game/GameCanvas';
 import { GameManager } from '../game/GameManager';
+import { takeResumable } from '../game/save/SaveManager';
 import { WORLDS } from '../game/worlds';
 import { useGameStore } from '../store/gameStore';
 
@@ -24,8 +27,9 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function App() {
   const [game, setGame] = useState<GameManager | null>(null);
   const planet = useGameStore((state) => state.planet);
+  const session = useGameStore((state) => state.session);
 
-  // Runs at the start and again for every flight. The canvas frees the old planet once the new one is drawn.
+  // Runs at the start and again for every flight and new game. The canvas frees the old planet once the new one is drawn.
   useEffect(() => {
     const { phase, fail, setPhase } = useGameStore.getState();
     if (!supportsWebGL()) {
@@ -42,8 +46,10 @@ export function App() {
       await flight;
       if (cancelled) return next.dispose();
       if (import.meta.env.DEV) void import('../dev/debug').then(({ exposeDebug }) => exposeDebug(next));
+      const delivery = takeResumable();
+      if (delivery) next.missions.accept(delivery);
       setGame(next);
-      setPhase(flying ? 'playing' : 'title');
+      setPhase(flying || session > 0 ? 'playing' : 'title');
     };
     load().catch((error: unknown) => {
       console.error(error);
@@ -52,7 +58,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [planet]);
+  }, [planet, session]);
 
   return (
     <>
@@ -61,6 +67,8 @@ export function App() {
       <DialogueBox />
       <Results />
       {game && <MissionBoard game={game} />}
+      <Journal />
+      <Shop />
       <PlanetMap />
       <Flight />
       <Overlay />

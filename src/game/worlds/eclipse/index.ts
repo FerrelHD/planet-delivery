@@ -80,6 +80,23 @@ export function createEclipse(): WorldDefinition {
     { dir: at(-4, -98), height: 0.9 },
   );
 
+  world.coins(landing.at(1, 7), garden.at(1, 9), 4);
+  world.coinRing(garden, 2, 4);
+  for (const degrees of [50, 130, 230, 310]) {
+    const a = (degrees * Math.PI) / 180;
+    world.treasure('coin', sorter.at(Math.sin(a) * (RING + 2), Math.cos(a) * (RING + 2)));
+  }
+  world.coins(sorter.at(-3, 4), sorter.at(3, 4), 3);
+  world.coins(sorter.at(1.5, 14), echo.at(1, 4), 5);
+  world.treasure('letter', sorter.at(0, -7));
+  world.treasure('letter', echo.at(0, -3.4));
+  world.treasure('letter', at(74, -170));
+  world.treasure('stamp', garden.dir, 1);
+  world.treasure('stamp', at(-6, -56));
+  const secret = world.site(at(-28, -168), echoDir);
+  world.circle('monolith', secret, 3.4, 6);
+  world.treasure('token', secret.dir, 1);
+
   world.scatter('deadtree', 34, 1.1, [0.8, 1.5]);
   world.scatter('monolith', 16, 1.4, [0.7, 1.6]);
   world.scatter('rock', 24, 1.2, [0.7, 1.8], { tint: '#7d78a8' });
@@ -104,6 +121,7 @@ export function createEclipse(): WorldDefinition {
     props: world.props,
     places: world.places,
     critters: world.critters,
+    treasures: world.treasures,
     critterStyle: 'part',
     spawn: { dir: landing.at(-2.4, 4), facing: landing.heading(20) },
   };

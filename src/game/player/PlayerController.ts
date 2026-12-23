@@ -34,6 +34,9 @@ export class PlayerController {
   /** Set by whatever Pip carries. */
   jumpScale = 1;
   sprintScale = 1;
+  /** Set by upgrades. */
+  jumpHeight: number = PLAYER.jumpHeight;
+  pace = 1;
   /** The planet or floating rock that is pulling on Pip. */
   body: PlanetSurface;
   /** Least steering Pip keeps inside a gravity zone. */
@@ -126,7 +129,7 @@ export class PlayerController {
     wish.set(0, 0, 0).addScaledVector(this.right, intent.x).addScaledVector(this.forward, intent.y);
     const pushing = wish.lengthSq() > 0.001;
     if (wish.lengthSq() > 1) wish.normalize();
-    wish.multiplyScalar(intent.sprint ? PLAYER.sprintSpeed * this.sprintScale : PLAYER.walkSpeed);
+    wish.multiplyScalar(this.pace * (intent.sprint ? PLAYER.sprintSpeed * this.sprintScale : PLAYER.walkSpeed));
 
     // Left alone on the very edge of something, Pip slips off instead of hovering beside it.
     if (!pushing && this.onProp) wish.copy(this.ledge).multiplyScalar(PLAYER.ledgeSlipSpeed);
@@ -147,7 +150,7 @@ export class PlayerController {
     this.coyote = this.grounded ? PLAYER.coyoteTime : this.coyote - dt;
     this.buffer = intent.jumpPressed ? PLAYER.jumpBuffer : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
-      climb = Math.sqrt(2 * this.gravity.strength * PLAYER.jumpHeight * this.jumpScale);
+      climb = Math.sqrt(2 * this.gravity.strength * this.jumpHeight * this.jumpScale);
       this.jumping = true;
       this.grounded = false;
       this.buffer = this.coyote = 0;

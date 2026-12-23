@@ -1,9 +1,12 @@
-import { useGameStore } from '../../store/gameStore';
+import { useGameStore, type Phase } from '../../store/gameStore';
 import { CAMERA } from '../config/tuning';
 import type { MoveIntent } from '../player/PlayerController';
 
 /** Keys the browser would otherwise use for scrolling or moving focus. */
 const GAME_KEYS = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+/** Keys that open a page of the clipboard. */
+const PAGE_KEYS: Partial<Record<string, Phase>> = { Tab: 'missions', KeyJ: 'journal', KeyU: 'shop', KeyM: 'planets' };
 
 const isPlaying = () => useGameStore.getState().phase === 'playing';
 
@@ -101,7 +104,8 @@ class Input {
     if (!isPlaying()) return;
     if (GAME_KEYS.has(event.code)) event.preventDefault();
     if (event.code === 'Escape') return this.pause();
-    if (event.code === 'Tab') return useGameStore.getState().setPhase('missions');
+    const page = PAGE_KEYS[event.code];
+    if (page) return useGameStore.getState().setPhase(page);
     if (event.code === 'KeyE' && !event.repeat) this.interactQueued = true;
     if (event.code === 'Space' && !event.repeat) this.jumpQueued = true;
     this.held.add(event.code);

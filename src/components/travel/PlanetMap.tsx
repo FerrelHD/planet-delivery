@@ -6,7 +6,9 @@ import { isUnlocked, missingFor, missionsOn } from '../../game/progression/Plane
 import { useGameStore } from '../../store/gameStore';
 import { useMissionStore } from '../../store/missionStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { countFound, TREASURE_KINDS, TREASURES } from '../../data/treasures';
 import card from '../menus/Card.module.css';
+import { Clipboard, closeClipboard } from '../menus/Clipboard';
 import { PlanetIcon } from './PlanetIcon';
 import styles from './PlanetMap.module.css';
 
@@ -20,68 +22,64 @@ function Map() {
   const active = useMissionStore((state) => state.active);
   const stars = usePlayerStore((state) => state.stars);
   const list = useRef<HTMLUListElement>(null);
-  const close = () => useGameStore.getState().setPhase('playing');
 
   useEffect(() => {
     // The furthest open planet is almost always the one Pip came here for.
     const buttons = list.current?.querySelectorAll('button');
     buttons?.item(buttons.length - 1)?.focus();
-    const onKey = (event: KeyboardEvent) => event.code === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   return (
-    <div className={card.screen}>
-      <section className={`${card.card} ${card.wide}`} aria-labelledby="map-title">
-        <h1 id="map-title">Where to?</h1>
-        {active && (
-          <p className={styles.warning}>
-            Flying away cancels "{MISSIONS[active.id].title}". You can accept it again later.
-          </p>
-        )}
-        <ul ref={list} className={card.missions}>
-          {PLANETS.map((planet) => {
-            const open = isUnlocked(planet.id, stars);
-            return (
-              <li key={planet.id} className={styles.planet}>
-                <PlanetIcon planet={planet} locked={!open} />
-                <div>
-                  <h2>{planet.name}</h2>
-                  {open ? (
-                    <>
-                      <p>{planet.description}</p>
-                      <Progress planet={planet.id} />
-                    </>
-                  ) : (
-                    <Requirement planet={planet.id} />
-                  )}
-                </div>
-                {planet.id === here && <strong>You are here</strong>}
-                {open && planet.id !== here && (
-                  <button type="button" className={styles.fly} onClick={() => useGameStore.getState().travel(planet.id)}>
-                    Fly to {planet.name}
-                  </button>
+    <Clipboard title="Where to?">
+      {active && (
+        <p className={styles.warning}>
+          Flying away cancels "{MISSIONS[active.id].title}". You can accept it again later.
+        </p>
+      )}
+      <ul ref={list} className={card.missions}>
+        {PLANETS.map((planet) => {
+          const open = isUnlocked(planet.id, stars);
+          return (
+            <li key={planet.id} className={styles.planet}>
+              <PlanetIcon planet={planet} locked={!open} />
+              <div>
+                <h2>{planet.name}</h2>
+                {open ? (
+                  <>
+                    <p>{planet.description}</p>
+                    <Progress planet={planet.id} />
+                  </>
+                ) : (
+                  <Requirement planet={planet.id} />
                 )}
-              </li>
-            );
-          })}
-        </ul>
-        <button type="button" className={styles.stay} onClick={close}>
-          Stay on {PLANET_NAMES[here]}
-        </button>
-      </section>
-    </div>
+              </div>
+              {planet.id === here && <strong>You are here</strong>}
+              {open && planet.id !== here && (
+                <button type="button" className={styles.fly} onClick={() => useGameStore.getState().travel(planet.id)}>
+                  Fly to {planet.name}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className={styles.stay} onClick={closeClipboard}>
+        Stay on {PLANET_NAMES[here]}
+      </button>
+    </Clipboard>
   );
 }
 
 function Progress({ planet }: { planet: PlanetId }) {
   const stars = usePlayerStore((state) => state.stars);
+  const found = usePlayerStore((state) => state.found);
+  const finds = TREASURE_KINDS.reduce((sum, kind) => sum + countFound(found, kind, planet), 0);
+  const hidden = TREASURE_KINDS.reduce((sum, kind) => sum + TREASURES[kind].perPlanet, 0);
   const missions = missionsOn(planet);
   const earned = missions.reduce((sum, { id }) => sum + (stars[id] ?? 0), 0);
   return (
     <p className={card.details}>
-      {missions.filter(({ id }) => stars[id]).length} of {missions.length} deliveries done, {earned} of {missions.length * 3} stars
+      {missions.filter(({ id }) => stars[id]).length} of {missions.length} deliveries done, {earned} of {missions.length * 3} stars, {finds} of {hidden} finds
     </p>
   );
 }

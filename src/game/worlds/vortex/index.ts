@@ -83,6 +83,20 @@ export function createVortex(): WorldDefinition {
   world.place('mailbox', mailbox.dir, mailbox.forward);
   world.spot('far-mailbox', mailbox.dir, mailbox.forward, 2.1);
 
+  // Each bubble of weak gravity holds a column of coins. One long jump gets them all.
+  const bubbles = [at(-4, 34), at(-58, 60), at(48, -110)];
+  for (const dir of bubbles) for (const height of [1.2, 2.6, 4, 5.4]) world.treasure('coin', dir, height);
+  world.coinRing(new Site(at(26, 66).cross(new Vector3(0, 1, 0)).normalize(), zibDir, ZOB_RADIUS), 1.6, 3, 0.8, 1);
+  world.coinRing(above, 2, 2, 0.8, 2);
+  world.coins(landing.at(1, 7), landing.at(1, 11), 3);
+  world.treasure('letter', zibDir.clone(), 0.9, 1);
+  world.treasure('letter', orbit.at(0, -4.4));
+  world.treasure('letter', tower.at(0, -3));
+  world.treasure('stamp', zibDir.clone().applyAxisAngle(landing.forward, 1.6), 0.9, 2);
+  world.treasure('stamp', at(-74, 118));
+  // Above the highest coin of the strongest bubble.
+  world.treasure('token', bubbles[2], 7);
+
   world.scatter('spire', 40, 1.1, [0.7, 1.4]);
   world.scatter('rock', 20, 1.2, [0.7, 1.7], { tint: '#9a86c0' });
   world.cover('frond', 220, [0.7, 1.5]);
@@ -115,6 +129,7 @@ export function createVortex(): WorldDefinition {
     props: world.props,
     places: world.places,
     critters: world.critters,
+    treasures: world.treasures,
     spawn: { dir: landing.at(-2.4, 4), facing: landing.heading(20) },
   };
 }

@@ -99,6 +99,40 @@
   transform: translateX(-50%);
 }
 
+.toast {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  width: min(21rem, calc(100% - 2rem));
+}
+
+.toast > div {
+  padding: 0.7rem 0.9rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--orange);
+  animation: arrive 0.25s ease-out;
+}
+
+@keyframes arrive {
+  from { transform: translateY(120%); }
+}
+
+.count {
+  display: inline-block;
+  animation: hop 0.2s;
+}
+
+@keyframes hop {
+  40% { transform: translateY(-4px); }
+}
+
+.wallet .hint {
+  margin-top: 0.45rem;
+  font-weight: 700;
+}
+
+.hint kbd,
 .prompt kbd {
   display: inline-block;
   min-width: 1.7rem;
@@ -139,5 +173,10 @@
   .shake {
     animation: none;
     font-weight: 700;
+  }
+
+  .toast > div,
+  .count {
+    animation: none;
   }
 }

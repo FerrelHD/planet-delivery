@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MISSIONS } from '../../data/missions';
 import { PLANET_NAMES } from '../../data/planets';
+import { courierTitle } from '../../game/progression/XPSystem';
 import { closeResults } from '../../game/missions/MissionManager';
 import { useMissionStore, type MissionResult } from '../../store/missionStore';
 import styles from './Card.module.css';
@@ -53,7 +54,7 @@ function ResultCard({ result }: { result: MissionResult }) {
           <div><dt>XP</dt><dd>+{result.xp}</dd></div>
         </dl>
         {result.opened && <p className={styles.level}>New planet open: {PLANET_NAMES[result.opened]}. Take the rocket.</p>}
-        {result.levelUp && <p className={styles.level}>You are now a level {result.levelUp} courier.</p>}
+        {result.levelUp && <p className={styles.level}>You are now a level {result.levelUp} courier: {courierTitle(result.levelUp)}.</p>}
         <button ref={button} type="button" className={styles.primary} onClick={closeResults}>
           Continue
         </button>

@@ -67,6 +67,36 @@
   background: #e4d6ac;
 }
 
+.button:disabled {
+  color: #6b5d48;
+  background: transparent;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.next {
+  margin-top: 0.6rem;
+}
+
+.label .summary {
+  margin: 0 0 0.6rem;
+}
+
+/* Saving went wrong, so this has to stand out. */
+.label .note {
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0.7rem;
+  font-weight: 700;
+  border: 3px solid var(--ink);
+  background: var(--orange-light);
+}
+
+.pages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.6rem;
+}
+
 .button:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
@@ -83,4 +113,5 @@
   place-items: center;
   margin: 0;
   color: var(--cream);
+  background: var(--ink);
 }

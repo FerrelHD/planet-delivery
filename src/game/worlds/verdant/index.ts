@@ -64,6 +64,8 @@ export function createVerdant(): WorldDefinition {
   world.place('house', tilda.at(0, -1.2), tilda.forward);
   world.place('mailbox', tilda.at(-1.8, 2.4), tilda.forward);
   world.place('crate', tilda.at(3.1, -0.6), tilda.heading(20));
+  // Tall enough to get on the roof, for anyone who wonders what is up there.
+  world.place('crate', tilda.at(3.2, -2.4), tilda.heading(-6), { scale: 1.7 });
   world.fence(tilda, [[4.4, 3], [4.4, 1], [4.4, -1], [4.4, -3]], 90);
   world.spot('tilda', tilda.at(1.7, 2.2), tilda.heading(-15));
   world.spot('tilda-mailbox', tilda.at(-1.8, 2.4), tilda.forward, 2.1);
@@ -83,6 +85,24 @@ export function createVerdant(): WorldDefinition {
     // The one that likes heights: out of reach without a jump.
     { dir: at(-8, -40), height: 2.9 },
   );
+
+  world.coins(station.at(1.5, 6), momo.at(-0.5, 5), 5);
+  world.coins(station.at(-3, 8), north.at(0, 3), 4);
+  world.treasure('coin', station.at(4.9, -2.4), 1.7);
+  world.treasure('coin', station.at(6, -2.2), 2.4);
+  world.treasure('coin', station.at(-1.2, -3), 3.8);
+  world.treasure('coin', station.at(1.2, -3), 3.8);
+  world.coinRing(elder, 3.4, 5);
+  world.coins(tilda.at(-1, -4.4), tilda.at(1, -4.4), 2);
+  world.treasure('letter', momo.at(0, -3.4));
+  world.treasure('letter', north.at(2.4, -2.2));
+  world.treasure('letter', at(-14, 176));
+  world.treasure('stamp', elder.at(0, -2), 1);
+  world.treasure('stamp', tilda.at(0, -1.2), 4.3);
+  // South of everything: a ring of pines that did not grow like that by themselves.
+  const secret = world.site(at(-80, -20), tildaDir);
+  world.circle('pine', secret, 3, 7);
+  world.treasure('token', secret.dir, 1);
 
   world.scatter('tree', 44, 1.1, [0.8, 1.35]);
   world.scatter('pine', 30, 1, [0.8, 1.3]);
@@ -106,6 +126,7 @@ export function createVerdant(): WorldDefinition {
     props: world.props,
     places: world.places,
     critters: world.critters,
+    treasures: world.treasures,
     spawn: { dir: station.at(-0.6, 5.6), facing: station.heading(172) },
   };
 }

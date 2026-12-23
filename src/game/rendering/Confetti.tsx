@@ -1,12 +1,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
+import { kindOf } from '../../data/treasures';
 import { events } from '../events';
 import { randomDirection } from '../math';
 
 const COUNT = 140;
 const GRAVITY = 7;
 const PARTY = ['#ff8a35', '#f3e8c6', '#e6bb48', '#7fb0ae'];
+const GOLD = ['#f2b93b', '#f7edcf'];
 const DUST = ['#c9aa72', '#eadfb8'];
 
 interface Scrap {
@@ -57,6 +59,7 @@ export function Confetti() {
       events.on('package:picked', ({ position }) => burst(position, 10, 2.5, DUST)),
       events.on('puzzle:used', ({ position, right }) => burst(position, right ? 22 : 10, right ? 3.5 : 2, right ? ['#7ff0e0', '#f3e8c6'] : ['#565d61'])),
       events.on('gate:opened', ({ position }) => burst(position, 60, 5, ['#7ff0e0', '#8b86a6'])),
+      events.on('treasure:found', ({ id, position }) => (kindOf(id) === 'coin' ? burst(position, 5, 2.2, GOLD) : burst(position, 34, 4.5, PARTY))),
       events.on('critter:caught', ({ position }) => burst(position, 14, 3, ['#e6bb48', '#f3e8c6'])),
     ];
     return () => {

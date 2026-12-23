@@ -1,0 +1,14 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.25rem 0 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+/* The open page is stamped in ink, so orange stays free for the thing to press. */
+.tabs button[aria-current] {
+  color: var(--cream);
+  background: var(--ink);
+}

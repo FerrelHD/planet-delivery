@@ -1,6 +1,8 @@
 import { Color, Vector3 } from 'three';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
 import type { PlaceId } from '../../data/ids';
+import type { TreasureKind } from '../../data/treasures';
+import type { TreasureSpot } from '../collectibles/Collectibles';
 import { createRng, dirFromLatLon, randomDirection, tangent, type Rng } from '../math';
 import type { CritterSpot } from '../missions/Critters';
 import type { Place } from '../npc/Places';
@@ -25,6 +27,7 @@ export class WorldLayout {
   readonly props: PropInstance[] = [];
   readonly places: Place[] = [];
   readonly critters: CritterSpot[] = [];
+  readonly treasures: TreasureSpot[] = [];
   private readonly simplex: SimplexNoise;
 
   constructor(
@@ -76,6 +79,32 @@ export class WorldLayout {
     this.spot('rocket', front, facing, 2.2);
   }
 
+  /** Their numbers follow the order in which they are placed, and saves refer to them by number. */
+  treasure(kind: TreasureKind, dir: Vector3, height = 0.9, on = 0): void {
+    this.treasures.push({ kind, dir, height, on });
+  }
+
+  /** Coins in a row from one spot to another, both ends included. */
+  coins(from: Vector3, to: Vector3, count: number, height = 0.8): void {
+    for (let i = 0; i < count; i++) this.treasure('coin', from.clone().lerp(to, count > 1 ? i / (count - 1) : 0).normalize(), height);
+  }
+
+  /** Coins in a circle around a spot. */
+  coinRing(site: Site, radius: number, count: number, height = 0.8, on = 0): void {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      this.treasure('coin', site.at(Math.sin(angle) * radius, Math.cos(angle) * radius), height, on);
+    }
+  }
+
+  /** Props standing in a circle with gaps to walk through. A sign that something is in the middle. */
+  circle(kind: PropKind, site: Site, radius: number, count: number, options: PropOptions = {}): void {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      this.place(kind, site.at(Math.sin(angle) * radius, Math.cos(angle) * radius), site.heading((i / count) * 360), options);
+    }
+  }
+
   fence(site: Site, spots: [number, number][], turn: number): void {
     for (const [x, z] of spots) this.place('fence', site.at(x, z), site.heading(turn));
   }
@@ -86,6 +115,7 @@ export class WorldLayout {
       this.flats.every((area) => this.metres(dir, area.dir) > area.inner + gap) &&
       this.pathDistance(dir) > 1.2 + gap &&
       this.critters.every((critter) => this.metres(dir, critter.dir) > gap + 1.6) &&
+      this.treasures.every((treasure) => treasure.on || this.metres(dir, treasure.dir) > gap + 1.2) &&
       this.props.every((prop) => prop.on || this.metres(dir, prop.dir) > gap * 2);
     this.spread(kind, count, count * 60, min, max, { variety: 0.16, ...options }, isClear);
   }

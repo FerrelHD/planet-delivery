@@ -109,9 +109,9 @@ export const PROP_COLLIDERS: Record<PropKind, ColliderSpec[]> = {
   monolith: [{ shape: 'box', half: [0.5, 1.5, 0.28], at: [0, 1.1, 0], blocksCamera: true }],
   shard: [],
   crystalBase: [{ shape: 'cylinder', radius: 0.6, halfHeight: 1, at: [0, 0.8, 0] }],
-  // Higher than the best boots can jump.
-  wall: [{ shape: 'box', half: [1.4, 3, 0.35], at: [0, 2.4, 0], blocksCamera: true }],
+  // Higher than a jump with the best boots, even from the top of a lamp.
+  wall: [{ shape: 'box', half: [1.4, 3.6, 0.35], at: [0, 3, 0], blocksCamera: true }],
   pipe: [{ shape: 'box', half: [0.5, 0.7, 0.5], at: [0, 0.5, 0] }],
 };
 
-export const GATE_COLLIDER: ColliderSpec[] = [{ shape: 'box', half: [1.3, 2.8, 0.2], at: [0, 2.2, 0], blocksCamera: true }];
+export const GATE_COLLIDER: ColliderSpec[] = [{ shape: 'box', half: [1.3, 3.6, 0.2], at: [0, 3, 0], blocksCamera: true }];

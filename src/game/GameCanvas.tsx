@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { useGameStore } from '../store/gameStore';
 import { CAMERA, RENDER } from './config/tuning';
+import { CollectibleScene } from './collectibles/CollectibleScene';
 import type { GameManager } from './GameManager';
 import { input } from './input/Input';
 import { MissionScene } from './missions/MissionScene';
@@ -22,8 +23,8 @@ export function GameCanvas({ game }: { game: GameManager }) {
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       camera={{ fov: CAMERA.fov, near: 0.1, far: 400 }}
     >
-      {/* A new key per planet, so nothing of the old one stays behind. */}
-      <World key={game.world.id} game={game} />
+      {/* A new key per loaded planet, so nothing of the old one stays behind. */}
+      <World key={game.serial} game={game} />
       <Confetti />
     </Canvas>
   );
@@ -42,6 +43,7 @@ function World({ game }: { game: GameManager }) {
       <Player game={game} />
       <Npcs game={game} />
       <MissionScene game={game} />
+      <CollectibleScene game={game} />
     </>
   );
 }

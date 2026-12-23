@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { MISSIONS } from '../src/data/missions';
+import { kindOf, TREASURES } from '../src/data/treasures';
 import { PLAYER, STEP } from '../src/game/config/tuning';
 import type { GameManager } from '../src/game/GameManager';
 import { missionStatus } from '../src/game/missions/MissionManager';
@@ -8,7 +9,7 @@ import { Parcel } from '../src/game/missions/Parcel';
 import { useDialogueStore } from '../src/store/dialogueStore';
 import { useGameStore } from '../src/store/gameStore';
 import { useMissionStore } from '../src/store/missionStore';
-import { usePlayerStore } from '../src/store/playerStore';
+import { newProgress, usePlayerStore } from '../src/store/playerStore';
 import { active, Bot, finishTalking, intent, loadVerdant, phase, prompt } from './helpers';
 
 let game: GameManager;
@@ -16,7 +17,7 @@ beforeAll(async () => {
   game = await loadVerdant();
 });
 beforeEach(() => {
-  usePlayerStore.setState({ coins: 0, totalXp: 0, stars: {} });
+  usePlayerStore.setState(newProgress());
   useGameStore.setState({ phase: 'playing' });
   useMissionStore.setState({ result: null });
   game.missions.cancel();
@@ -62,7 +63,12 @@ describe('Verdant deliveries, played on foot', () => {
     finishTalking();
     expect(result()).toMatchObject({ id: 'V3', stars: 3 });
 
-    expect(usePlayerStore.getState()).toMatchObject({ coins: 225, totalXp: 300, stars: { V1: 3, V2: 3, V3: 3 } });
+    // Whatever was picked up along the way is paid on top.
+    const { coins, totalXp, stars: earned, found } = usePlayerStore.getState();
+    const finds = found.map((id) => TREASURES[kindOf(id)]);
+    expect(earned).toEqual({ V1: 3, V2: 3, V3: 3 });
+    expect(coins - finds.reduce((sum, find) => sum + find.coins, 0)).toBe(225);
+    expect(totalXp - finds.reduce((sum, find) => sum + find.xp, 0)).toBe(300);
   });
 
   it('does nothing just because Pip arrived: E is always needed', () => {

@@ -95,6 +95,26 @@ export function createDusty(): WorldDefinition {
     { style: 'plank' as const, from: { dir: tower.at(0.4, -7.5), height: 3.4 }, to: { dir: tower.at(4.3, -7.4), height: 3.1 }, half: [1.25, 0.15, 1.25] as [number, number, number], seconds: 9 },
   ];
 
+  world.coins(landing.at(1, 8), nana.at(1, 6), 5);
+  world.coins(rusty.at(-1, 9), depot.at(1, 9), 5);
+  world.coins(nana.at(8, 3), tower.at(8, 8), 4);
+  world.treasure('coin', tower.at(7, 4), 1.8);
+  world.treasure('coin', tower.at(7, 1), 2.7);
+  world.coins(tower.at(-1.4, -2.4), tower.at(1.4, -2.4), 2, 4.7);
+  world.treasure('coin', nana.at(-3.6, 2), 1.9);
+  world.treasure('coin', landing.at(0, -5.4));
+  world.treasure('letter', depot.at(0, -4.6));
+  world.treasure('letter', rusty.at(-1.8, -2.2));
+  world.treasure('letter', at(-72, 40));
+  world.treasure('stamp', tower.at(0, -5.2), 4.8);
+  const lonely = at(4, -58);
+  world.place('pillar', lonely, landing.forward, { lift: 1.8, tint: STONE });
+  world.treasure('stamp', lonely, 2.7);
+  // Cacti do not stand in circles, whatever Carl says.
+  const secret = world.site(at(18, 172), rustyDir);
+  world.circle('cactus', secret, 3, 7);
+  world.treasure('token', secret.dir, 1);
+
   world.scatter('cactus', 34, 1.2, [0.7, 1.4]);
   world.scatter('rock', 34, 1.3, [0.7, 2.2], { tint: '#e0935a' });
   world.scatter('ruin', 4, 2.6, [0.8, 1]);
@@ -125,6 +145,7 @@ export function createDusty(): WorldDefinition {
     props: world.props,
     places: world.places,
     critters: world.critters,
+    treasures: world.treasures,
     spawn: { dir: landing.at(-3.2, 4.6), facing: landing.heading(20) },
   };
 }

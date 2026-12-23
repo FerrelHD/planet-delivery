@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { MISSIONS } from '../../data/missions';
+import { nextPrice, UPGRADES } from '../../data/upgrades';
 import { events } from '../../game/events';
 import { PARCEL } from '../../game/missions/Parcel';
 import { nextGoal } from '../../game/progression/PlanetUnlocks';
-import { levelFor } from '../../game/progression/XPSystem';
+import { levelFor, MAX_LEVEL } from '../../game/progression/XPSystem';
 import { useGameStore } from '../../store/gameStore';
 import { useMissionStore, type ActiveMission } from '../../store/missionStore';
 import { usePlayerStore } from '../../store/playerStore';
 import styles from './Hud.module.css';
+import { Toast } from './Toast';
 
 export function Hud() {
   const phase = useGameStore((state) => state.phase);
@@ -17,6 +19,7 @@ export function Hud() {
       <Objective />
       <Wallet />
       <Prompt />
+      <Toast />
     </div>
   );
 }
@@ -35,12 +38,14 @@ function Wallet() {
   const coins = usePlayerStore((state) => state.coins);
   const totalXp = usePlayerStore((state) => state.totalXp);
   const { level, intoLevel, levelSize } = levelFor(totalXp);
-  const progress = Math.min(1, intoLevel / levelSize);
+  const progress = level === MAX_LEVEL ? 1 : intoLevel / levelSize;
+  const canUpgrade = usePlayerStore((state) => UPGRADES.some(({ id }) => (nextPrice(state.upgrades[id]) ?? Infinity) <= state.coins));
   return (
     <section className={styles.wallet} aria-label="Courier">
       <p>
         <span className={styles.coin} aria-hidden="true" />
-        <strong>{coins}</strong> <span className={styles.unit}>coins</span>
+        {/* A new key replays the little hop whenever the number changes. */}
+        <strong key={coins} className={styles.count}>{coins}</strong> <span className={styles.unit}>coins</span>
       </p>
       <p>
         Level <strong>{level}</strong>
@@ -48,6 +53,11 @@ function Wallet() {
       <div className={styles.bar} role="progressbar" aria-label="Progress to next level" aria-valuenow={Math.round(progress * 100)}>
         <span style={{ width: `${progress * 100}%` }} />
       </div>
+      {canUpgrade && (
+        <p className={styles.hint}>
+          <kbd>U</kbd> Upgrade
+        </p>
+      )}
     </section>
   );
 }

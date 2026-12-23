@@ -1,5 +1,6 @@
 import { Vector3, type Color } from 'three';
 import type { MissionId, PlanetId } from '../../data/ids';
+import type { TreasureSpot } from '../collectibles/Collectibles';
 import { smoothstep, tangent } from '../math';
 import type { CritterSpot, CritterStyle } from '../missions/Critters';
 import type { Place } from '../npc/Places';
@@ -79,6 +80,7 @@ export interface WorldDefinition {
   props: PropInstance[];
   places: Place[];
   critters: CritterSpot[];
+  treasures: TreasureSpot[];
   critterStyle?: CritterStyle;
   /** Grip of the ground, from 1 (firm) down to 0 (frictionless). Firm everywhere when left out. */
   grip?: (dir: Vector3) => number;

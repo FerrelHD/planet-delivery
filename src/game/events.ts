@@ -1,5 +1,7 @@
 import type { Vector3 } from 'three';
 import type { MissionId, NpcId } from '../data/ids';
+import type { TreasureId } from '../data/treasures';
+import type { UpgradeId } from '../data/upgrades';
 
 /** Things that happen in the world. Effects, animation and sound listen; game logic only sends. */
 export interface GameEvents {
@@ -14,6 +16,8 @@ export interface GameEvents {
   'gate:opened': { position: Vector3 };
   'critter:caught': { position: Vector3 };
   'bonus:done': { mission: MissionId };
+  'treasure:found': { id: TreasureId; position: Vector3 };
+  'upgrade:bought': { id: UpgradeId; level: number };
 }
 
 type Listener<K extends keyof GameEvents> = (event: GameEvents[K]) => void;
@@ -26,7 +30,7 @@ class EventBus {
     const set = this.listeners.get(name) ?? new Set();
     this.listeners.set(name, set);
     set.add(listener as Listener<never>);
-    return () => set.delete(listener as Listener<never>);
+    return () => void set.delete(listener as Listener<never>);
   }
 
   emit<K extends keyof GameEvents>(name: K, event: GameEvents[K]): void {

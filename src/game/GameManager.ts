@@ -1,8 +1,10 @@
 import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import type { NpcId, PlaceId } from '../data/ids';
 import { NPCS } from '../data/npcs';
+import { upgradeValue, type UpgradeLevels } from '../data/upgrades';
 import { useGameStore } from '../store/gameStore';
 import { useMissionStore } from '../store/missionStore';
+import { Collectibles } from './collectibles/Collectibles';
 import { CameraRig } from './camera/CameraRig';
 import { MAX_STEPS_PER_FRAME, PLAYER, STEP } from './config/tuning';
 import { standUpright, tangent, turnUp } from './math';
@@ -36,6 +38,9 @@ export function placeProp(prop: PropInstance, bodies: readonly PlanetSurface[], 
 
 /** One loaded planet and everything simulated on it. Only one exists at a time. */
 export class GameManager {
+  private static loaded = 0;
+  /** Different for every loaded planet, also when it is the same one again. */
+  readonly serial = ++GameManager.loaded;
   readonly surface: PlanetSurface;
   /** The planet, followed by its floating rocks. */
   readonly bodies: PlanetSurface[];
@@ -47,6 +52,7 @@ export class GameManager {
   readonly camera: CameraRig;
   readonly places: Places;
   readonly critters: Critters;
+  readonly collectibles: Collectibles;
   readonly missions: MissionManager;
 
   /** Simulated seconds since the planet was loaded. */
@@ -65,6 +71,9 @@ export class GameManager {
 
   private openGate: (() => void) | null = null;
   private readonly wantedUp = new Vector3();
+  private readonly chest = new Vector3();
+  private upgrades: UpgradeLevels | null = null;
+  private reach = 0;
   private accumulator = 0;
   private disposed = false;
   private nearby: PlaceId | null = null;
@@ -87,6 +96,7 @@ export class GameManager {
     this.gravity = new PlanetGravity(world.gravity, this.bodies, zones);
     this.places = new Places(this.bodies, world.places);
     this.critters = new Critters(this.surface, world.critters, world.critterStyle);
+    this.collectibles = new Collectibles(world.id, this.bodies, world.treasures);
     this.puzzle = new Puzzle(world.places.map((place) => place.id));
     this.platforms = new Platforms(this.surface, this.physics, world.platforms ?? []);
 
@@ -124,6 +134,7 @@ export class GameManager {
   /** Advances the simulation by one rendered frame. While talking, the world moves but the delivery clock stops. */
   update(dt: number, intent: MoveIntent, missionClock = true): void {
     if (this.disposed) return;
+    this.applyUpgrades();
     this.accumulator = Math.min(this.accumulator + dt, STEP * MAX_STEPS_PER_FRAME);
     while (this.accumulator >= STEP) {
       this.platforms.advance(this.time + STEP);
@@ -131,6 +142,8 @@ export class GameManager {
       this.player.step(STEP, intent, this.camera.heading);
       intent.jumpPressed = false;
       this.time += STEP;
+      this.chest.copy(this.player.position).addScaledVector(this.player.up, PLAYER.height / 2);
+      this.collectibles.update(STEP, this.chest, this.reach);
       this.landing = Math.max(this.landing, this.player.landingImpact);
       if (missionClock) this.missions.update(STEP, this.time, this.player.landingImpact);
       this.accumulator -= STEP;
@@ -166,6 +179,16 @@ export class GameManager {
   dispose(): void {
     this.disposed = true;
     this.physics.dispose();
+  }
+
+  private applyUpgrades(): void {
+    const { upgrades } = usePlayerStore.getState();
+    if (upgrades === this.upgrades) return;
+    this.upgrades = upgrades;
+    this.player.jumpHeight = upgradeValue('boots', upgrades);
+    this.player.pace = upgradeValue('speed', upgrades);
+    this.player.stabilizer = upgradeValue('stabilizer', upgrades);
+    this.reach = upgradeValue('magnet', upgrades);
   }
 
   private findNearby(): void {

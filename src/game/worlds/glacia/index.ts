@@ -94,6 +94,25 @@ export function createGlacia(): WorldDefinition {
     { dir: at(-74, 20), height: 0.8 },
   );
 
+  world.coins(landing.at(1, 7), brrt.at(0, 5.5), 3);
+  world.coins(lake.at(-7, -6), lake.at(-3, 6), 3);
+  world.coins(lake.at(3, -6), lake.at(7, 6), 3);
+  world.coins(ollie.at(3, -7), arch.at(0, 5), 3);
+  world.treasure('coin', peak.at(8, 5), 2.2);
+  world.treasure('coin', peak.at(8, 1.8), 3.5);
+  world.treasure('coin', peak.at(3.6, -7.6), 5.6);
+  world.coins(peak.at(-1.4, -3), peak.at(1.4, -3), 2, 6.6);
+  world.coinRing(world.site(at(62, -40), landingDir), 2, 3);
+  world.treasure('letter', brrt.at(-0.8, -4.4));
+  world.treasure('letter', ollie.at(-3.4, -4));
+  world.treasure('letter', peak.at(0, -8.2));
+  world.treasure('stamp', lake.dir, 1);
+  // Too high for a plain jump. A magnet or better boots will do.
+  world.treasure('stamp', arch.dir, 5.25);
+  const secret = world.site(at(-8, -62), landingDir);
+  world.circle('spikes', secret, 3.2, 6);
+  world.treasure('token', secret.dir, 1);
+
   world.scatter('snowpine', 46, 1.1, [0.8, 1.4], { where: (dir) => ice(dir) < -0.05 });
   world.scatter('spikes', 26, 1.1, [0.7, 1.5]);
   world.scatter('rock', 16, 1.2, [0.7, 1.6], { tint: '#b8d4e4' });
@@ -118,6 +137,7 @@ export function createGlacia(): WorldDefinition {
     props: world.props,
     places: world.places,
     critters: world.critters,
+    treasures: world.treasures,
     critterStyle: 'bundle',
     spawn: { dir: landing.at(-3.2, 4.6), facing: landing.heading(20) },
   };
