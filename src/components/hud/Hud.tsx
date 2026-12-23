@@ -9,6 +9,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useMissionStore, type ActiveMission } from '../../store/missionStore';
 import { usePlayerStore } from '../../store/playerStore';
 import styles from './Hud.module.css';
+import { Arrival } from './Arrival';
 import { Toast } from './Toast';
 
 export function Hud() {
@@ -20,6 +21,8 @@ export function Hud() {
       <Wallet />
       <Prompt />
       <Toast />
+      <Arrival />
+      <MouseHint />
     </div>
   );
 }
@@ -30,6 +33,16 @@ function Prompt() {
   return (
     <p className={styles.prompt} role="status">
       <kbd>E</kbd> {prompt}
+    </p>
+  );
+}
+
+function MouseHint() {
+  const hint = useGameStore((state) => state.mouseHint);
+  if (!hint) return null;
+  return (
+    <p className={styles.mouse} role="status">
+      {hint === 'click' ? 'Click to continue looking around' : 'Hold a mouse button and drag to look around'}
     </p>
   );
 }
@@ -65,10 +78,10 @@ function Wallet() {
 function Objective() {
   const active = useMissionStore((state) => state.active);
   const distance = useMissionStore((state) => state.distance);
-  const stars = usePlayerStore((state) => state.stars);
+  const progress = usePlayerStore();
   const planet = useGameStore((state) => state.planet);
   if (!active) {
-    const goal = nextGoal(planet, stars);
+    const goal = nextGoal(planet, progress);
     return (
       <section className={styles.objective} aria-label="Objective">
         <h2>{goal?.title ?? 'All delivered'}</h2>

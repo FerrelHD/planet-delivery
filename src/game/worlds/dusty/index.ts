@@ -140,6 +140,8 @@ export function createDusty(): WorldDefinition {
     weather: { color: '#f7dfae', count: 160, size: 0.07, fall: 0.2, drift: 5 },
     height,
     paint,
+    footing: 'stone',
+    slipperyFooting: 'sand',
     grip: (dir) => 1 - 0.76 * smoothstep(-0.02, 0.06, loose(dir)),
     platforms,
     props: world.props,

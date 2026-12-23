@@ -17,6 +17,11 @@
   box-shadow: 6px 6px 0 var(--ink);
 }
 
+.wide {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+}
+
 .heading {
   margin: 0 0 0.5rem;
   font-size: 2rem;
@@ -54,16 +59,21 @@
   cursor: pointer;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
   background: var(--orange-light);
 }
 
+.button + .button,
+.summary + .button,
 .secondary {
   margin-top: 0.6rem;
+}
+
+.secondary {
   background: transparent;
 }
 
-.secondary:hover {
+.secondary:hover:not(:disabled) {
   background: #e4d6ac;
 }
 
@@ -74,17 +84,14 @@
   cursor: not-allowed;
 }
 
-.next {
-  margin-top: 0.6rem;
-}
-
-.label .summary {
-  margin: 0 0 0.6rem;
+.summary {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
 }
 
 /* Saving went wrong, so this has to stand out. */
-.label .note {
-  margin: 0 0 0.8rem;
+.note {
+  margin: 0.2rem 0 0.8rem;
   padding: 0.5rem 0.7rem;
   font-weight: 700;
   border: 3px solid var(--ink);
@@ -110,8 +117,47 @@
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
-  margin: 0;
+  gap: 1rem;
+  place-content: center;
+  justify-items: center;
   color: var(--cream);
   background: var(--ink);
+}
+
+.loading p {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* A taped parcel that hops while it waits. */
+.parcel {
+  width: 3.5rem;
+  height: 3rem;
+  background: linear-gradient(90deg, transparent 40%, var(--orange) 40% 60%, transparent 60%), #b37a3e;
+  border: 3px solid #120d08;
+  animation: hop 0.7s infinite;
+}
+
+@keyframes hop {
+  35% { transform: translateY(-0.9rem) rotate(4deg); }
+  70% { transform: none; }
+}
+
+.lost {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  width: min(32rem, calc(100% - 2rem));
+  margin: 0;
+  padding: 0.8rem 1rem;
+  font-weight: 700;
+  background: var(--orange-light);
+  border: 3px solid var(--ink);
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parcel {
+    animation: none;
+  }
 }

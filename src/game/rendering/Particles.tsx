@@ -2,14 +2,25 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { kindOf } from '../../data/treasures';
-import { events } from '../events';
+import { events, type Footing } from '../events';
 import { randomDirection } from '../math';
 
-const COUNT = 140;
+const COUNT = 260;
 const GRAVITY = 7;
 const PARTY = ['#ff8a35', '#f3e8c6', '#e6bb48', '#7fb0ae'];
 const GOLD = ['#f2b93b', '#f7edcf'];
 const DUST = ['#c9aa72', '#eadfb8'];
+
+/** What Pip kicks up while running. */
+const KICKED_UP: Record<Footing, string[]> = {
+  grass: ['#8aa457', '#a9854f'],
+  sand: ['#e8b877', '#cf9553'],
+  snow: ['#ffffff', '#d5e8ee'],
+  ice: ['#d8f1f6', '#a9d3df'],
+  stone: ['#a08a9c', '#7d6f8a'],
+  wood: ['#d9c795', '#b98d55'],
+};
+const MAX_LANDING_DUST = 14;
 
 interface Scrap {
   position: Vector3;
@@ -19,8 +30,16 @@ interface Scrap {
   size: number;
 }
 
-/** Paper scraps for good moments and crumbs for bad ones. One fixed pool, reused forever. */
-export function Confetti() {
+interface BurstOptions {
+  /** Straight up, where it differs from the direction away from the planet's centre. */
+  up?: Vector3;
+  /** Metres above the point. */
+  lift?: number;
+  size?: number;
+}
+
+/** Paper scraps, crumbs and dust. One fixed pool, reused forever. */
+export function Particles() {
   const pool = useMemo(() => {
     const mesh = new InstancedMesh(new BoxGeometry(0.13, 0.13, 0.02), new MeshBasicMaterial(), COUNT);
     mesh.frustumCulled = false;
@@ -34,16 +53,16 @@ export function Confetti() {
       mesh.setColorAt(i, color.set(PARTY[0]));
     }
     let next = 0;
-    const burst = (at: Vector3, count: number, speed: number, colors: string[]) => {
-      const up = at.clone().normalize();
+    const burst = (at: Vector3, count: number, speed: number, colors: string[], options: BurstOptions = {}) => {
+      const { up = at.clone().normalize(), lift = 0.9, size = 1 } = options;
       for (let i = 0; i < count; i++) {
         const scrap = scraps[next];
-        scrap.position.copy(at).addScaledVector(up, 0.9);
+        scrap.position.copy(at).addScaledVector(up, lift);
         scrap.velocity.copy(randomDirection(Math.random)).multiplyScalar(speed * (0.3 + Math.random() * 0.5));
         scrap.velocity.addScaledVector(up, speed * (0.6 + Math.random() * 0.6));
         scrap.spin.set(Math.random() * 9, Math.random() * 9, Math.random() * 9);
         scrap.life = 0.9 + Math.random() * 0.8;
-        scrap.size = 0.7 + Math.random() * 0.7;
+        scrap.size = size * (0.7 + Math.random() * 0.7);
         mesh.setColorAt(next, color.set(colors[i % colors.length]));
         next = (next + 1) % COUNT;
       }
@@ -54,7 +73,12 @@ export function Confetti() {
 
   useEffect(() => {
     const { burst, mesh } = pool;
+    const dust = ({ position, up, footing }: { position: Vector3; up: Vector3; footing: Footing }, count: number, speed: number) =>
+      burst(position, count, speed, KICKED_UP[footing], { up, lift: 0.08, size: 0.8 });
     const stop = [
+      events.on('pip:step', (print) => print.sprinting && dust(print, 2, 1.1)),
+      events.on('pip:jump', (print) => dust(print, 5, 1.4)),
+      events.on('pip:land', (print) => dust(print, Math.min(MAX_LANDING_DUST, Math.round(print.speed)), 2)),
       events.on('package:delivered', ({ position, last }) => burst(position, last ? 70 : 26, last ? 5.5 : 4, PARTY)),
       events.on('package:picked', ({ position }) => burst(position, 10, 2.5, DUST)),
       events.on('puzzle:used', ({ position, right }) => burst(position, right ? 22 : 10, right ? 3.5 : 2, right ? ['#7ff0e0', '#f3e8c6'] : ['#565d61'])),

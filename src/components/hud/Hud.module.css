@@ -180,3 +180,46 @@
     animation: none;
   }
 }
+
+.arrival {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  width: min(30rem, calc(100% - 2rem));
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.arrival > div {
+  display: inline-block;
+  padding: 0.6rem 1.4rem 0.8rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--orange);
+  animation: greet 0.35s ease-out;
+}
+
+.arrival strong {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+@keyframes greet {
+  from { transform: translateY(-14px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival > div {
+    animation: none;
+  }
+}
+
+.mouse {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.4rem 0.8rem;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--ink);
+}

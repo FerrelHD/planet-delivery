@@ -62,6 +62,8 @@ export const CAMERA = {
 } as const;
 
 export const RENDER = {
-  /** Internal vertical resolution. The picture is enlarged without smoothing. */
-  height: 360,
+  /** Corners snap to a picture this high, whatever the real resolution is. */
+  snapHeight: 360,
+  /** Sharper screens than this are drawn at this many pixels per CSS pixel, to keep the graphics card calm. */
+  maxPixelRatio: 1.5,
 } as const;

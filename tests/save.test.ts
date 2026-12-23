@@ -33,7 +33,7 @@ const reload = () => {
   start();
 };
 const saved = () => JSON.parse(storage.items.get(SAVE_KEY)!);
-const valid = { version: SAVE_VERSION, coins: 40, totalXp: 120, stars: { V1: 2 }, upgrades: { boots: 1 }, found: ['verdant-coin-3'], planet: 'verdant', delivery: null };
+const valid = { version: SAVE_VERSION, coins: 40, totalXp: 120, stars: { V1: 2 }, upgrades: { boots: 1 }, found: ['verdant-coin-3'], story: ['verdant'], planet: 'verdant', delivery: null };
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -58,12 +58,14 @@ describe('saving', () => {
     finishMission('V2', 2, { coins: 50, xp: 100 });
     find('verdant-letter-2');
     find('verdant-token-1');
+    usePlayerStore.getState().tell('dusty');
     expect(buyUpgrade('speed')).toBe(true);
     useGameStore.getState().travel('dusty');
-    const { coins, totalXp, stars, upgrades, found } = usePlayerStore.getState();
+    const { coins, totalXp, stars, upgrades, found, story } = usePlayerStore.getState();
 
     reload();
-    expect(usePlayerStore.getState()).toMatchObject({ coins, totalXp, stars, upgrades, found });
+    expect(usePlayerStore.getState()).toMatchObject({ coins, totalXp, stars, upgrades, found, story });
+    expect(story).toEqual(['dusty']);
     expect(useGameStore.getState()).toMatchObject({ planet: 'dusty', hasSave: true, saveNote: null });
   });
 
@@ -78,6 +80,16 @@ describe('saving', () => {
     game.missions.cancel();
     expect(saved().delivery).toBeNull();
     game.dispose();
+  });
+
+  it('reads a save from before the story was remembered', () => {
+    const { story: _, ...old } = valid;
+    storage.items.set(SAVE_KEY, JSON.stringify({ ...old, version: 1 }));
+    reload();
+    expect(usePlayerStore.getState()).toMatchObject({ coins: 40, totalXp: 120, stars: { V1: 2 }, story: [] });
+    expect(useGameStore.getState()).toMatchObject({ hasSave: true, saveNote: null });
+    usePlayerStore.getState().find('verdant-coin-1');
+    expect(saved().version).toBe(SAVE_VERSION);
   });
 
   it('forgets everything after starting over', () => {
@@ -101,6 +113,7 @@ describe('damaged saves', () => {
     ['four stars', JSON.stringify({ ...valid, stars: { V1: 4 } })],
     ['an impossible upgrade', JSON.stringify({ ...valid, upgrades: { boots: 9 } })],
     ['a missing collection', JSON.stringify({ ...valid, found: undefined })],
+    ['a missing story', JSON.stringify({ ...valid, story: undefined })],
   ])('%s: starts fresh, says so and keeps a copy', (_, text) => {
     storage.items.set(SAVE_KEY, text);
     reload();
@@ -114,9 +127,9 @@ describe('damaged saves', () => {
 
   it('leaves out things this version does not know, and planets that are not open', () => {
     const data = parseSave(JSON.stringify({
-      ...valid, stars: { V1: 2, Z9: 3 }, found: ['verdant-coin-3', 'verdant-coin-3', 'moon-coin-1', 7, 'verdant-coin-21'], planet: 'eclipse', delivery: 'E3',
+      ...valid, stars: { V1: 2, Z9: 3 }, found: ['verdant-coin-3', 'verdant-coin-3', 'moon-coin-1', 7, 'verdant-coin-21'], story: ['verdant', 'verdant', 'moon', 3], planet: 'eclipse', delivery: 'E3',
     }));
-    expect(data).toMatchObject({ stars: { V1: 2 }, found: ['verdant-coin-3'], planet: 'verdant', delivery: null });
+    expect(data).toMatchObject({ stars: { V1: 2 }, found: ['verdant-coin-3'], story: ['verdant'], planet: 'verdant', delivery: null });
   });
 
   it('stays playable when the browser refuses to save', () => {

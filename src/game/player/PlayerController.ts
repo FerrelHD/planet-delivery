@@ -31,6 +31,10 @@ export class PlayerController {
   grounded = true;
   /** Landing speed if Pip touched down during the last step, otherwise 0. */
   landingImpact = 0;
+  /** True during the step in which Pip left the ground by jumping. */
+  jumped = false;
+  /** Pip stands on something that was built, and not on the ground. */
+  onProp = false;
   /** Set by whatever Pip carries. */
   jumpScale = 1;
   sprintScale = 1;
@@ -45,7 +49,6 @@ export class PlayerController {
   private coyote = 0;
   private buffer = 0;
   private jumping = false;
-  private onProp = false;
   private platform: number | null = null;
 
   private readonly spawnPosition = new Vector3();
@@ -106,6 +109,7 @@ export class PlayerController {
     if (!this.grounded) return;
     this.velocity.addScaledVector(this.up, Math.sqrt(2 * this.gravity.strength * PLAYER.jumpHeight * 0.5));
     this.grounded = false;
+    this.jumped = true;
     this.coyote = 0;
   }
 
@@ -115,6 +119,7 @@ export class PlayerController {
     this.previousPosition.copy(this.position);
     this.previousUp.copy(up);
     this.landingImpact = 0;
+    this.jumped = false;
     if (this.platform !== null) {
       this.platforms.carry(this.platform, this.position);
       this.followGround();
@@ -151,7 +156,7 @@ export class PlayerController {
     this.buffer = intent.jumpPressed ? PLAYER.jumpBuffer : this.buffer - dt;
     if (this.buffer > 0 && this.coyote > 0) {
       climb = Math.sqrt(2 * this.gravity.strength * this.jumpHeight * this.jumpScale);
-      this.jumping = true;
+      this.jumping = this.jumped = true;
       this.grounded = false;
       this.buffer = this.coyote = 0;
     }

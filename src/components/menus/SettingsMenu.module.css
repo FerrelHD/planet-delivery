@@ -1,0 +1,127 @@
+.groups fieldset {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0 0;
+  border: 0;
+  border-top: 3px dashed var(--ink);
+}
+
+.groups legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.3rem;
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.row {
+  display: grid;
+  clear: both;
+  grid-template-columns: 7.5rem 1fr 3.2rem;
+  gap: 0.8rem;
+  align-items: center;
+  min-height: 2.4rem;
+}
+
+.row output {
+  font-weight: 700;
+  text-align: right;
+}
+
+.row input {
+  width: 100%;
+  height: 2.4rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.row input::-webkit-slider-runnable-track {
+  height: 0.8rem;
+  background: linear-gradient(90deg, var(--orange) var(--filled), transparent var(--filled));
+  border: 3px solid var(--ink);
+}
+
+.row input::-moz-range-track {
+  height: 0.5rem;
+  background: linear-gradient(90deg, var(--orange) var(--filled), transparent var(--filled));
+  border: 3px solid var(--ink);
+}
+
+.row input::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1.7rem;
+  margin-top: -0.65rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  appearance: none;
+}
+
+.row input::-moz-range-thumb {
+  width: 0.7rem;
+  height: 1.4rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+}
+
+.row input:focus-visible,
+.check input:focus-visible,
+.choices input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.check {
+  display: flex;
+  clear: both;
+  gap: 0.7rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0 3px;
+  accent-color: var(--ink);
+}
+
+.choices {
+  display: grid;
+  clear: both;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.choices input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choices span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.choices span:hover {
+  background: #e4d6ac;
+}
+
+/* The chosen one is stamped in ink, like the open page of the clipboard. */
+.choices input:checked + span {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.hint {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 0.9rem;
+}

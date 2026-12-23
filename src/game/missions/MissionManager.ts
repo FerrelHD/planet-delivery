@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { MissionId, NpcId, PlaceId } from '../../data/ids';
 import { MISSION_LIST, MISSIONS, type MissionDefinition, type MissionStep } from '../../data/missions';
 import { NPCS } from '../../data/npcs';
+import { PRELUDES } from '../../data/story';
 import { useDialogueStore } from '../../store/dialogueStore';
 import { useGameStore } from '../../store/gameStore';
 import { useMissionStore, type ActiveMission } from '../../store/missionStore';
@@ -12,7 +13,7 @@ import type { PlayerController } from '../player/PlayerController';
 import { levelFor } from '../progression/XPSystem';
 import type { Places } from '../npc/Places';
 import type { Critters } from './Critters';
-import { isUnlocked } from '../progression/PlanetUnlocks';
+import { isUnlocked, pendingScene } from '../progression/PlanetUnlocks';
 import { PLANETS } from '../../data/planets';
 import { Parcel, PARCEL } from './Parcel';
 import type { Puzzle } from './Puzzle';
@@ -328,6 +329,8 @@ export class MissionManager {
     if (this.running) {
       return say(this.running.definition.giver === npc ? this.running.definition.reminder : this.nextChatter(npc));
     }
+    const scene = npc === 'sorter' && pendingScene(usePlayerStore.getState());
+    if (scene) return open({ lines: PRELUDES[scene], onDone: () => useGameStore.getState().setPhase(scene) });
     const { stars } = usePlayerStore.getState();
     const mine = MISSION_LIST.filter((mission) => mission.giver === npc);
     const next =
@@ -396,6 +399,8 @@ export function closeResults(): void {
   const { result } = useMissionStore.getState();
   useMissionStore.setState({ result: null });
   const outro = result && MISSIONS[result.id].outro;
-  if (outro) useDialogueStore.getState().open({ lines: outro });
+  const finale = result?.id === 'E3' && pendingScene(usePlayerStore.getState()) === 'ending';
+  const onDone = finale ? () => useGameStore.getState().setPhase('ending') : undefined;
+  if (outro) useDialogueStore.getState().open({ lines: outro, onDone });
   else useGameStore.getState().setPhase('playing');
 }

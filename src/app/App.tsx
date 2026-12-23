@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { DialogueBox } from '../components/dialogue/DialogueBox';
 import { Hud } from '../components/hud/Hud';
+import { Credits } from '../components/menus/Credits';
 import { Journal } from '../components/menus/Journal';
 import { MissionBoard } from '../components/menus/MissionBoard';
+import { PauseMenu } from '../components/menus/PauseMenu';
 import { Results } from '../components/menus/Results';
+import { SettingsMenu } from '../components/menus/SettingsMenu';
 import { Shop } from '../components/menus/Shop';
+import { TitleMenu } from '../components/menus/TitleMenu';
+import { StoryScreen } from '../components/story/StoryScreen';
 import { FLIGHT_MS, Flight } from '../components/travel/Flight';
 import { PlanetMap } from '../components/travel/PlanetMap';
 import { Overlay } from '../components/ui/Overlay';
@@ -49,7 +54,8 @@ export function App() {
       const delivery = takeResumable();
       if (delivery) next.missions.accept(delivery);
       setGame(next);
-      setPhase(flying || session > 0 ? 'playing' : 'title');
+      setPhase(flying ? 'playing' : session > 0 ? 'intro' : 'title');
+      if (flying) useGameStore.getState().arrive();
     };
     load().catch((error: unknown) => {
       console.error(error);
@@ -71,6 +77,11 @@ export function App() {
       <Shop />
       <PlanetMap />
       <Flight />
+      <TitleMenu />
+      <PauseMenu />
+      <SettingsMenu />
+      <Credits />
+      <StoryScreen />
       <Overlay />
     </>
   );

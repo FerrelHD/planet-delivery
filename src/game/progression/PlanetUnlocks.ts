@@ -2,6 +2,8 @@ import type { MissionId, PlaceId, PlanetId } from '../../data/ids';
 import { MISSION_LIST, type MissionDefinition } from '../../data/missions';
 import { NPCS } from '../../data/npcs';
 import { PLANETS, PLANET_NAMES } from '../../data/planets';
+import { countFound, TREASURES } from '../../data/treasures';
+import type { Progress } from '../../store/playerStore';
 
 export type Stars = Partial<Record<MissionId, number>>;
 
@@ -25,8 +27,17 @@ export interface Goal {
   place: PlaceId;
 }
 
+/** The scene The Sorter is waiting to start: the ending, and after that the letters once all of them are found. */
+export function pendingScene({ stars, story, found }: Pick<Progress, 'stars' | 'story' | 'found'>): 'ending' | 'letters' | null {
+  if (!stars.E3) return null;
+  if (!story.includes('ending')) return 'ending';
+  const complete = countFound(found, 'letter') === TREASURES.letter.perPlanet * PLANETS.length;
+  return complete && !story.includes('letters') ? 'letters' : null;
+}
+
 /** Where to go while no delivery is running: the next main story step first, then optional work. */
-export function nextGoal(planet: PlanetId, stars: Stars): Goal | null {
+export function nextGoal(planet: PlanetId, progress: Pick<Progress, 'stars' | 'story' | 'found'>): Goal | null {
+  const { stars } = progress;
   const open = (mission: MissionDefinition) => !stars[mission.id] && mission.requires.every((id) => stars[id]);
   const visit = (mission: MissionDefinition, title: string): Goal => ({
     title,
@@ -42,6 +53,13 @@ export function nextGoal(planet: PlanetId, stars: Stars): Goal | null {
   );
   if (elsewhere) {
     return { title: `${PLANET_NAMES[elsewhere.id]} is waiting`, text: `Board the rocket and fly to ${elsewhere.name}.`, place: 'rocket' };
+  }
+  const scene = pendingScene(progress);
+  if (scene) {
+    const title = scene === 'ending' ? 'One more thing' : 'Fifteen lost letters';
+    return planet === 'eclipse'
+      ? { title, text: scene === 'ending' ? 'Talk to The Sorter.' : 'Bring them to The Sorter.', place: 'sorter' }
+      : { title, text: 'Board the rocket and fly to Eclipse.', place: 'rocket' };
   }
   const extra = missionsOn(planet).find(open);
   return extra ? visit(extra, 'Extra delivery') : null;

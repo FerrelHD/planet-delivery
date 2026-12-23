@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { MISSIONS } from '../../data/missions';
 import { PLANET_NAMES } from '../../data/planets';
 import { courierTitle } from '../../game/progression/XPSystem';
+import { STAR_MS } from '../../game/audio/soundtrack';
+import { events } from '../../game/events';
 import { closeResults } from '../../game/missions/MissionManager';
 import { useMissionStore, type MissionResult } from '../../store/missionStore';
 import styles from './Card.module.css';
@@ -23,11 +25,12 @@ function ResultCard({ result }: { result: MissionResult }) {
   }, []);
   useEffect(() => {
     if (!visible) return;
+    events.emit('result:shown', { stars: result.stars, levelUp: result.levelUp !== null, opened: result.opened !== null });
     button.current?.focus();
     const onKey = (event: KeyboardEvent) => event.code === 'KeyE' && !event.repeat && closeResults();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visible]);
+  }, [result, visible]);
   if (!visible) return null;
 
   const checks = [{ text: 'Deliver the parcel', done: true }, result.care, result.bonus];
@@ -38,7 +41,7 @@ function ResultCard({ result }: { result: MissionResult }) {
         <p>{MISSIONS[result.id].title}</p>
         <p className={styles.stars} role="img" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (
-            <span key={n} className={n <= result.stars ? styles.earned : styles.missed}>★</span>
+            <span key={n} className={n <= result.stars ? styles.earned : styles.missed} style={{ animationDelay: `${n * STAR_MS}ms` }}>★</span>
           ))}
         </p>
         <ul className={styles.checks}>

@@ -41,6 +41,21 @@ function gable(halfWidth: number, halfDepth: number, eaves: number, ridge: numbe
 
 const model = () => new ModelBuilder();
 
+/** The mail rocket without its landing pad, for when it flies. */
+export const rocketBody = () =>
+  model()
+    .cylinder(0.45, 0.62, 0.5, 8, NAVY, { at: [0, 0.75, 0] })
+    .cylinder(0.92, 0.7, 1.4, 8, CREAM, { at: [0, 1.65, 0] })
+    .cylinder(0.7, 0.92, 0.9, 8, CREAM, { at: [0, 2.8, 0] })
+    .cylinder(0.94, 0.94, 0.22, 8, ORANGE, { at: [0, 2.3, 0] })
+    .cone(0.7, 1.1, 8, ORANGE, { at: [0, 3.8, 0] })
+    .ball(0.12, 0, CREAM, { at: [0, 4.4, 0] })
+    .cylinder(0.36, 0.36, 0.14, 8, BROWN, { at: [0, 2.75, 0.76], rotate: [Math.PI / 2 - 0.2, 0, 0] })
+    .cylinder(0.26, 0.26, 0.18, 8, '#7fb0ae', { at: [0, 2.75, 0.77], rotate: [Math.PI / 2 - 0.2, 0, 0] })
+    .box([0.12, 1.3, 0.8], ORANGE, { at: [0, 0.85, -0.95], rotate: [0.3, 0, 0] })
+    .box([0.8, 1.3, 0.12], ORANGE, { at: [0.95, 0.85, 0], rotate: [0, 0, 0.3] })
+    .box([0.8, 1.3, 0.12], ORANGE, { at: [-0.95, 0.85, 0], rotate: [0, 0, -0.3] });
+
 /** Every prop stands on y = 0 and reaches a little below it, to stay rooted on slopes. */
 export const PROP_MODELS: Record<PropKind, () => BufferGeometry> = {
   tree: () =>
@@ -119,20 +134,9 @@ export const PROP_MODELS: Record<PropKind, () => BufferGeometry> = {
       .build(0.5),
 
   rocket: () =>
-    model()
+    rocketBody()
       .cylinder(1.8, 1.95, 0.4, 10, '#9b8a68', { at: [0, 0, 0], tile: 'stone' })
       .cylinder(1.2, 1.2, 0.04, 10, ORANGE, { at: [0, 0.21, 0] })
-      .cylinder(0.45, 0.62, 0.5, 8, NAVY, { at: [0, 0.75, 0] })
-      .cylinder(0.92, 0.7, 1.4, 8, CREAM, { at: [0, 1.65, 0] })
-      .cylinder(0.7, 0.92, 0.9, 8, CREAM, { at: [0, 2.8, 0] })
-      .cylinder(0.94, 0.94, 0.22, 8, ORANGE, { at: [0, 2.3, 0] })
-      .cone(0.7, 1.1, 8, ORANGE, { at: [0, 3.8, 0] })
-      .ball(0.12, 0, CREAM, { at: [0, 4.4, 0] })
-      .cylinder(0.36, 0.36, 0.14, 8, BROWN, { at: [0, 2.75, 0.76], rotate: [Math.PI / 2 - 0.2, 0, 0] })
-      .cylinder(0.26, 0.26, 0.18, 8, '#7fb0ae', { at: [0, 2.75, 0.77], rotate: [Math.PI / 2 - 0.2, 0, 0] })
-      .box([0.12, 1.3, 0.8], ORANGE, { at: [0, 0.85, -0.95], rotate: [0.3, 0, 0] })
-      .box([0.8, 1.3, 0.12], ORANGE, { at: [0.95, 0.85, 0], rotate: [0, 0, 0.3] })
-      .box([0.8, 1.3, 0.12], ORANGE, { at: [-0.95, 0.85, 0], rotate: [0, 0, -0.3] })
       .build(0.6),
 
   mailbox: () =>

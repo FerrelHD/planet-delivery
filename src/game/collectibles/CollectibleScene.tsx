@@ -11,7 +11,7 @@ const CREAM = '#f7edcf';
 const ORANGE = '#ee7a2b';
 const GOLD = '#f2b93b';
 
-const MODELS: Record<TreasureKind, () => BufferGeometry> = {
+export const TREASURE_MODELS: Record<TreasureKind, () => BufferGeometry> = {
   coin: () =>
     new ModelBuilder()
       .cylinder(0.27, 0.27, 0.07, 10, GOLD, { rotate: [Math.PI / 2, 0, 0] })
@@ -44,7 +44,7 @@ export function CollectibleScene({ game }: { game: GameManager }) {
     const material = game.world.sky.lantern ? glowMaterial : propMaterial;
     return TREASURE_KINDS.map((kind) => {
       const treasures = game.collectibles.treasures.filter((treasure) => treasure.kind === kind);
-      const mesh = new InstancedMesh(MODELS[kind](), material, treasures.length);
+      const mesh = new InstancedMesh(TREASURE_MODELS[kind](), material, treasures.length);
       mesh.frustumCulled = false;
       return { mesh, treasures };
     });

@@ -117,6 +117,7 @@ export function createVortex(): WorldDefinition {
     weather: { color: '#ffc4ec', count: 120, size: 0.07, fall: -0.7, drift: 0.4 },
     height,
     paint,
+    footing: 'stone',
     islets: [
       { dir: zibDir, gap: GAP, radius: ZOB_RADIUS, height: bumpy },
       { dir: zibDir, gap: GAP * 2 + ZOB_RADIUS * 2, radius: SECRET_RADIUS, height: bumpy },

@@ -1,7 +1,8 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PerspectiveCamera } from 'three';
-import { useGameStore } from '../store/gameStore';
+import { inSpace, useGameStore } from '../store/gameStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { CAMERA, RENDER } from './config/tuning';
 import { CollectibleScene } from './collectibles/CollectibleScene';
 import type { GameManager } from './GameManager';
@@ -13,7 +14,10 @@ import { Mechanisms } from './planet/Mechanisms';
 import { Sky } from './planet/Sky';
 import { Weather } from './planet/Weather';
 import { Player } from './player/Player';
-import { Confetti } from './rendering/Confetti';
+import { retroUniforms } from './rendering/materials';
+import { Particles } from './rendering/Particles';
+import { RetroPass } from './rendering/RetroPass';
+import { space, SpaceStage } from './space/SolarSystem';
 
 export function GameCanvas({ game }: { game: GameManager }) {
   return (
@@ -25,7 +29,9 @@ export function GameCanvas({ game }: { game: GameManager }) {
     >
       {/* A new key per loaded planet, so nothing of the old one stays behind. */}
       <World key={game.serial} game={game} />
-      <Confetti />
+      <Particles />
+      <SpaceStage />
+      <Screen />
     </Canvas>
   );
 }
@@ -48,16 +54,48 @@ function World({ game }: { game: GameManager }) {
   );
 }
 
-/** Ratio that keeps the internal picture at the retro resolution whatever the window size. */
+/** Ratio that keeps the internal picture at the chosen resolution whatever the window size. */
 function usePixelScale(): number {
-  const measure = () => Math.min(1, RENDER.height / window.innerHeight);
-  const [scale, setScale] = useState(measure);
+  const resolution = useSettingsStore((state) => state.resolution);
+  const [height, setHeight] = useState(window.innerHeight);
   useEffect(() => {
-    const onResize = () => setScale(measure());
+    const onResize = () => setHeight(window.innerHeight);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  return scale;
+  const sharp = Math.min(window.devicePixelRatio, RENDER.maxPixelRatio);
+  return resolution === 'full' ? sharp : Math.min(sharp, resolution / Math.max(1, height));
+}
+
+/** Draws the finished frame: the planet or the solar system, with or without the retro effects. */
+function Screen() {
+  const canvas = useThree((state) => state.gl.domElement);
+  const pass = useMemo(() => new RetroPass(), []);
+  useEffect(() => () => pass.dispose(), [pass]);
+  useEffect(() => {
+    const listeners = new AbortController();
+    // The renderer rebuilds everything by itself once the browser gives the picture back.
+    const report = (pictureLost: boolean) => () => {
+      const { phase, setPhase } = useGameStore.getState();
+      if (pictureLost && phase === 'playing') setPhase('paused');
+      useGameStore.setState({ pictureLost });
+    };
+    canvas.addEventListener('webglcontextlost', report(true), { signal: listeners.signal });
+    canvas.addEventListener('webglcontextrestored', report(false), { signal: listeners.signal });
+    return () => listeners.abort();
+  }, [canvas]);
+
+  // A priority above 0 replaces the automatic drawing.
+  useFrame(({ gl, scene, camera, clock, size }) => {
+    const { retro } = useSettingsStore.getState();
+    retroUniforms.uRetro.value = retro ? 1 : 0;
+    retroUniforms.uGrid.value.set((RENDER.snapHeight / 2) * (size.width / size.height), RENDER.snapHeight / 2);
+    retroUniforms.uTime.value = clock.elapsedTime;
+    const [show, eye] = inSpace(useGameStore.getState()) ? [space.scene, space.camera] : [scene, camera];
+    if (retro) pass.render(gl, show, eye);
+    else gl.render(show, eye);
+  }, 1);
+  return null;
 }
 
 const STAND_STILL = { x: 0, y: 0, sprint: false, jumpPressed: false, jumpHeld: false };
@@ -80,8 +118,6 @@ function GameLoop({ game }: { game: GameManager }) {
       if (input.takeInteract()) game.interact();
     } else if (phase === 'dialogue' || phase === 'results') {
       game.update(dt, { ...STAND_STILL }, false);
-    } else if (phase === 'title' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      game.camera.orbit(dt * 0.12, 0);
     }
     game.updateCamera(Math.min(dt, 0.1), camera);
   }, -1);

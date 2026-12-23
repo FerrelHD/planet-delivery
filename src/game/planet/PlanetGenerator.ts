@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, Quatern
 import { placeProp } from '../GameManager';
 import { PROP_COLLIDERS, type PropKind } from '../props/colliders';
 import { PROP_MODELS } from '../props/models';
-import { glowMaterial, propMaterial } from '../rendering/materials';
+import { glowMaterial, propMaterial, swayMaterial } from '../rendering/materials';
 import type { PropInstance, WorldDefinition } from '../worlds/types';
 import type { PlanetSurface } from './PlanetSurface';
 
@@ -108,6 +108,11 @@ const SHADE_REACH: Partial<Record<PropKind, number>> = {
 /** These shine by themselves, which is what makes the dark planets readable. */
 const GLOWING = new Set<PropKind>(['shard', 'glowcap', 'lamp']);
 
+const SWAYING = new Set<PropKind>(['tree', 'pine', 'elder', 'snowpine', 'frond', 'tuft', 'drytuft', 'flower', 'flag']);
+
+export const materialFor = (kind: PropKind) =>
+  GLOWING.has(kind) ? glowMaterial : SWAYING.has(kind) ? swayMaterial : propMaterial;
+
 /** One instanced mesh per kind of prop. */
 export function buildPropMeshes(world: WorldDefinition, bodies: readonly PlanetSurface[]): InstancedMesh[] {
   const byKind = new Map<PropKind, PropInstance[]>();
@@ -119,7 +124,7 @@ export function buildPropMeshes(world: WorldDefinition, bodies: readonly PlanetS
   const scale = new Vector3();
   const white = new Color(1, 1, 1);
   return [...byKind].map(([kind, props]) => {
-    const mesh = new InstancedMesh(PROP_MODELS[kind](), GLOWING.has(kind) ? glowMaterial : propMaterial, props.length);
+    const mesh = new InstancedMesh(PROP_MODELS[kind](), materialFor(kind), props.length);
     mesh.name = kind;
     props.forEach((prop, i) => {
       placeProp(prop, bodies, position, rotation);

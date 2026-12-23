@@ -2,6 +2,7 @@ import { Vector3, type Color } from 'three';
 import type { MissionId, PlanetId } from '../../data/ids';
 import type { TreasureSpot } from '../collectibles/Collectibles';
 import { smoothstep, tangent } from '../math';
+import type { Footing } from '../events';
 import type { CritterSpot, CritterStyle } from '../missions/Critters';
 import type { Place } from '../npc/Places';
 import type { PlatformSpot } from '../physics/Platforms';
@@ -84,6 +85,9 @@ export interface WorldDefinition {
   critterStyle?: CritterStyle;
   /** Grip of the ground, from 1 (firm) down to 0 (frictionless). Firm everywhere when left out. */
   grip?: (dir: Vector3) => number;
+  /** What the ground sounds like, and what it sounds like where it is slippery. */
+  footing: Footing;
+  slipperyFooting?: Footing;
   islets?: Islet[];
   zones?: ZoneSpot[];
   platforms?: PlatformSpot[];

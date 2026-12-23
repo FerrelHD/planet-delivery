@@ -117,6 +117,7 @@ export function createEclipse(): WorldDefinition {
     weather: { color: '#7fe6e0', count: 110, size: 0.06, fall: -0.35, drift: 0.3 },
     height,
     paint,
+    footing: 'stone',
     gate: { dir: sorter.at(0, RING), facing: sorter.forward, opensAfter: 'E1' },
     props: world.props,
     places: world.places,

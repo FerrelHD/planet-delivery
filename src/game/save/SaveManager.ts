@@ -5,13 +5,13 @@ import { ALL_TREASURES, type TreasureId } from '../../data/treasures';
 import { MAX_UPGRADE, NO_UPGRADES, type UpgradeId } from '../../data/upgrades';
 import { useGameStore } from '../../store/gameStore';
 import { useMissionStore } from '../../store/missionStore';
-import { usePlayerStore, type Progress } from '../../store/playerStore';
+import { usePlayerStore, type Progress, type StoryId } from '../../store/playerStore';
 import { isUnlocked } from '../progression/PlanetUnlocks';
 
 export const SAVE_KEY = 'tiny-planet-delivery.progress';
 /** A save that could not be read is moved here instead of being thrown away. */
 export const BACKUP_KEY = 'tiny-planet-delivery.progress.unreadable';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveData extends Progress {
   planet: PlanetId;
@@ -22,7 +22,11 @@ export interface SaveData extends Progress {
 type Raw = Record<string, unknown>;
 
 /** Turns a save of version N into one of version N + 1. Add an entry whenever SAVE_VERSION goes up. */
-const MIGRATIONS: Record<number, (old: Raw) => Raw> = {};
+const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
+  // Version 2 remembers which story moments were shown.
+  1: (old) => ({ ...old, story: [] }),
+};
+const STORY_IDS: readonly string[] = [...PLANETS.map(({ id }) => id), 'ending', 'letters'];
 
 const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isKey = <T extends object>(object: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(object, key);
@@ -51,8 +55,9 @@ export function parseSave(text: string): SaveData {
   for (const [id, level] of Object.entries(objectIn(raw.upgrades))) {
     if (isKey(upgrades, id)) upgrades[id as UpgradeId] = wholeNumber(level, MAX_UPGRADE);
   }
-  if (!Array.isArray(raw.found)) throw new Error('The collection is missing');
+  if (!Array.isArray(raw.found) || !Array.isArray(raw.story)) throw new Error('A list is missing');
   const found = [...new Set(raw.found)].filter((id): id is TreasureId => ALL_TREASURES.has(id));
+  const story = [...new Set(raw.story)].filter((id): id is StoryId => STORY_IDS.includes(id));
 
   const planet = PLANETS.find(({ id }) => id === raw.planet && isUnlocked(id, stars))?.id ?? 'verdant';
   const delivery = isKey(MISSIONS, raw.delivery) ? raw.delivery : null;
@@ -62,6 +67,7 @@ export function parseSave(text: string): SaveData {
     stars,
     upgrades,
     found,
+    story,
     planet,
     delivery: delivery && MISSIONS[delivery].planet === planet && MISSIONS[delivery].requires.every((id) => stars[id]) ? delivery : null,
   };
@@ -92,10 +98,10 @@ export function loadSave(storage: Storage): LoadResult {
 }
 
 function snapshot(): string {
-  const { coins, totalXp, stars, upgrades, found } = usePlayerStore.getState();
+  const { coins, totalXp, stars, upgrades, found, story } = usePlayerStore.getState();
   const { planet } = useGameStore.getState();
   const delivery = useMissionStore.getState().active?.id ?? null;
-  return JSON.stringify({ version: SAVE_VERSION, coins, totalXp, stars, upgrades, found, planet, delivery });
+  return JSON.stringify({ version: SAVE_VERSION, coins, totalXp, stars, upgrades, found, story, planet, delivery });
 }
 
 const BLOCKED = 'This browser does not let the game save. Your progress lasts until you close the page.';

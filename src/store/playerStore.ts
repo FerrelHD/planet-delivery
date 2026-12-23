@@ -1,7 +1,10 @@
 import { create } from 'zustand';
-import type { MissionId } from '../data/ids';
+import type { MissionId, PlanetId } from '../data/ids';
 import { kindOf, TREASURES, type TreasureId } from '../data/treasures';
 import { nextPrice, NO_UPGRADES, type UpgradeId, type UpgradeLevels } from '../data/upgrades';
+
+/** Story moments that happen once: the first landing on each planet, and both endings. */
+export type StoryId = PlanetId | 'ending' | 'letters';
 
 /** Everything a courier has earned. This is what gets saved. */
 export interface Progress {
@@ -12,6 +15,8 @@ export interface Progress {
   upgrades: UpgradeLevels;
   /** Treasures that were picked up, in the order they were found. */
   found: TreasureId[];
+  /** Story moments that were already shown. */
+  story: StoryId[];
 }
 
 interface PlayerStore extends Progress {
@@ -21,11 +26,13 @@ interface PlayerStore extends Progress {
   find: (id: TreasureId) => void;
   /** Buys the next level. Returns false when there is none or it costs too much. */
   buyUpgrade: (id: UpgradeId) => boolean;
+  /** Remembers a story moment, so it is not shown again. */
+  tell: (id: StoryId) => void;
   /** Replaces all progress, for a loaded or a new game. */
   restore: (progress: Progress) => void;
 }
 
-export const newProgress = (): Progress => ({ coins: 0, totalXp: 0, stars: {}, upgrades: { ...NO_UPGRADES }, found: [] });
+export const newProgress = (): Progress => ({ coins: 0, totalXp: 0, stars: {}, upgrades: { ...NO_UPGRADES }, found: [], story: [] });
 
 /** Each star above the first adds a quarter of the base reward. */
 export const coinsForStars = (base: number, stars: number) =>
@@ -61,5 +68,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     set({ coins: coins - price, upgrades: { ...upgrades, [id]: upgrades[id] + 1 } });
     return true;
   },
-  restore: ({ coins, totalXp, stars, upgrades, found }) => set({ coins, totalXp, stars, upgrades, found }),
+  tell: (id) => set((state) => (state.story.includes(id) ? state : { story: [...state.story, id] })),
+  restore: ({ coins, totalXp, stars, upgrades, found, story }) => set({ coins, totalXp, stars, upgrades, found, story }),
 }));

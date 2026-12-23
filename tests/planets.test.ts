@@ -7,9 +7,12 @@ import { STEP } from '../src/game/config/tuning';
 import type { GameManager } from '../src/game/GameManager';
 import { createRng, randomDirection, tangent } from '../src/game/math';
 import { isUnlocked, missionsOn, nextGoal } from '../src/game/progression/PlanetUnlocks';
+import { SCENES } from '../src/data/story';
+import { treasureId } from '../src/data/treasures';
 import { useGameStore } from '../src/store/gameStore';
 import { useMissionStore } from '../src/store/missionStore';
 import { usePlayerStore } from '../src/store/playerStore';
+import { useStoryStore } from '../src/store/storyStore';
 import { active, Bot, clearance, finishTalking, intent, loadPlanet, phase, prompt } from './helpers';
 
 /** Main missions of every planet before this one, each with a single star. */
@@ -26,7 +29,7 @@ let bot: Bot;
 
 function onPlanet(planet: PlanetId) {
   beforeAll(async () => {
-    usePlayerStore.setState({ coins: 0, totalXp: 0, stars: starsBefore(planet) });
+    usePlayerStore.setState({ coins: 0, totalXp: 0, stars: starsBefore(planet), story: [], found: [] });
     useMissionStore.setState({ active: null, result: null });
     game = await loadPlanet(planet);
     bot = new Bot(game);
@@ -236,9 +239,40 @@ describe('Eclipse', () => {
     talk();
     enter();
     bot.goAndPress('sorter', 'Deliver letter');
-    finish('E3');
+    finishTalking();
+    expect(bot.result('ending').id).toBe('E3');
     expect(MISSION_LIST.filter((mission) => mission.main).every(({ id }) => usePlayerStore.getState().stars[id])).toBe(true);
-    expect(nextGoal('eclipse', usePlayerStore.getState().stars)).toBeNull();
+  });
+
+  it('tells the ending once, then the credits, then lets Pip carry on', () => {
+    for (let page = 1; page < SCENES.ending.pages.length; page++) useStoryStore.getState().next();
+    expect(phase()).toBe('ending');
+    useStoryStore.getState().next();
+    expect(phase()).toBe('credits');
+    useGameStore.getState().goBack();
+    expect(phase()).toBe('playing');
+    usePlayerStore.setState({ found: [] });
+    expect(nextGoal('eclipse', usePlayerStore.getState())).toBeNull();
+    bot.goAndPress('sorter', 'Talk to The Sorter');
+    talk();
+    expect(phase()).toBe('playing');
+    // The Sorter may have offered an old delivery again.
+    game.missions.cancel();
+  });
+
+  it('gives The Sorter its letters only when all fifteen are found', () => {
+    const letters = PLANETS.flatMap(({ id }) => [1, 2, 3].map((n) => treasureId(id, 'letter', n)));
+    usePlayerStore.setState({ found: letters.slice(1) });
+    expect(nextGoal('eclipse', usePlayerStore.getState())).toBeNull();
+    usePlayerStore.setState({ found: letters });
+    expect(nextGoal('eclipse', usePlayerStore.getState())?.place).toBe('sorter');
+    expect(nextGoal('verdant', usePlayerStore.getState())?.place).toBe('rocket');
+    bot.goAndPress('sorter', 'Talk to The Sorter');
+    talk();
+    expect(phase()).toBe('letters');
+    useStoryStore.getState().finish();
+    expect(phase()).toBe('playing');
+    expect(nextGoal('eclipse', usePlayerStore.getState())).toBeNull();
   });
 
   const enter = () => {
@@ -275,7 +309,7 @@ describe('the story order', () => {
     expect(open()).toEqual(['verdant']);
     stars.V2 = 1;
     expect(open()).toEqual(['verdant', 'dusty']);
-    expect(nextGoal('verdant', stars)?.place).toBe('rocket');
+    expect(nextGoal('verdant', { stars, story: [], found: [] })?.place).toBe('rocket');
     // Later missions alone never skip a planet.
     stars.G1 = stars.G2 = 1;
     expect(open()).toEqual(['verdant', 'dusty']);

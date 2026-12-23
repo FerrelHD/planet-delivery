@@ -2,7 +2,7 @@
 
 A PS1-style 3D browser game about Pip, a small space courier who runs around tiny round planets delivering strange parcels.
 
-**Status:** in development. All five planets and all 15 deliveries are playable, with upgrades, collectibles, a journal and automatic saving. Sound, settings, the full menus and the ending sequence are planned in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
+**Status:** in development. All five planets and all 15 deliveries are playable, from the intro to the ending, with music, sound, settings, upgrades, collectibles and automatic saving. What is left is the final round of testing. The design is in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
 
 ## Run it
 
@@ -18,9 +18,10 @@ Then open the address it prints.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
-| `npm test` | Simulated play: every planet, all 15 deliveries without upgrades, every collectible, saving |
+| `npm test` | Simulated play: every planet, all 15 deliveries without upgrades, every collectible, saving, settings, the story |
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run preview` | Serves the production build |
+| `npm run audio` | Renders all music and sounds again, about 10 seconds |
 
 ## Controls
 
@@ -57,6 +58,12 @@ During development, `http://localhost:5173/?all` opens every planet. Nothing is 
 - **Finds:** every planet hides 20 Space Coins, 3 Lost Letters, 2 Cosmic Stamps and 1 Delivery Token. The journal keeps count.
 - **Saving** is automatic, in the `localStorage` of the browser, so each browser has its own save. A delivery that was running starts again at the pickup. A damaged save is set aside and the game starts fresh.
 
+## Settings
+
+Volume for everything, music and sounds, mouse speed, inverted camera, sharpness (240, 360 or 480 lines, or the sharpness of the screen) and the retro effects. They are stored apart from the progress, so a new game keeps them.
+
+If the browser does not hand over the mouse, hold a mouse button and drag to look around.
+
 ## How it works
 
 - **Ground:** each planet is a subdivided icosahedron shaped by a height function. Physics and rendering read the same triangles.
@@ -64,6 +71,9 @@ During development, `http://localhost:5173/?all` opens every planet. Nothing is 
 - **Deliveries:** missions are plain data in `src/data/missions.ts` and `src/data/missions/`, run by `src/game/missions/MissionManager.ts`.
 - **Collectibles:** placed in each world file, picked up by `src/game/collectibles/Collectibles.ts`. Saves refer to them by number, so add new ones at the end.
 - **Saves:** `src/game/save/SaveManager.ts` checks every value it reads. When the format changes, raise `SAVE_VERSION` and add a migration.
-- **Art:** every model and texture is generated in code. There are no asset files.
+- **Picture:** `src/game/rendering/materials.ts` snaps corners to a coarse grid and bends textures on small props. `RetroPass.ts` reduces the colors and adds the dither pattern.
+- **Menus and story scenes** share the little solar system in `src/game/space/SolarSystem.tsx`. The texts are in `src/data/story.ts`.
+- **Sound:** `src/game/audio/AudioManager.ts` listens to game events. Nothing else in the game knows about sound.
+- **Assets:** models and textures are generated while the game runs. Music and sounds are synthesized by `scripts/audio/` into `public/assets/audio`, so no file comes from elsewhere.
 
-Built with React, TypeScript, Vite, Three.js, React Three Fiber, Rapier and Zustand.
+Built with React, TypeScript, Vite, Three.js, React Three Fiber, Rapier, Zustand and Howler.js.

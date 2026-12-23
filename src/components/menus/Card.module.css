@@ -77,6 +77,22 @@
   -webkit-text-stroke: 2px var(--ink);
 }
 
+/* One stamp after the other. */
+.stars span {
+  display: inline-block;
+  animation: stamp 0.28s ease-out backwards;
+}
+
+@keyframes stamp {
+  from { opacity: 0; transform: scale(2.1) rotate(-20deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars span {
+    animation: none;
+  }
+}
+
 .missed {
   color: transparent;
   -webkit-text-stroke: 2px var(--ink);

@@ -19,7 +19,7 @@ import { PlanetSurface } from './planet/PlanetSurface';
 import { PlayerController, type MoveIntent } from './player/PlayerController';
 import { nextGoal } from './progression/PlanetUnlocks';
 import { GATE_COLLIDER, PROP_COLLIDERS, type ColliderSpec } from './props/colliders';
-import { events } from './events';
+import { events, type Footing } from './events';
 import { usePlayerStore } from '../store/playerStore';
 import type { PropInstance, WorldDefinition } from './worlds/types';
 
@@ -27,6 +27,11 @@ const NPC_COLLIDER: ColliderSpec[] = [{ shape: 'cylinder', radius: 0.45, halfHei
 const SORTER_COLLIDER: ColliderSpec[] = [{ shape: 'box', half: [1.7, 2, 1.1], at: [0, 1.6, -0.6], blocksCamera: true }];
 /** Radians per second at which Pip rolls over when gravity flips. */
 const FLIP_RATE = 9;
+/** Metres between two footsteps. Matches the swing of the legs. */
+const FOOTSTEP = 0.85;
+/** Softer landings than this, like walking down a step, make no sound. */
+const SOFT_LANDING = 2.5;
+const SLIPPERY = 0.6;
 /** Nothing moves this many metres in one frame by itself. */
 const RESPAWN_DISTANCE = 4;
 
@@ -74,6 +79,7 @@ export class GameManager {
   private readonly chest = new Vector3();
   private upgrades: UpgradeLevels | null = null;
   private reach = 0;
+  private walked = 0;
   private accumulator = 0;
   private disposed = false;
   private nearby: PlaceId | null = null;
@@ -144,6 +150,7 @@ export class GameManager {
       this.time += STEP;
       this.chest.copy(this.player.position).addScaledVector(this.player.up, PLAYER.height / 2);
       this.collectibles.update(STEP, this.chest, this.reach);
+      this.feelGround();
       this.landing = Math.max(this.landing, this.player.landingImpact);
       if (missionClock) this.missions.update(STEP, this.time, this.player.landingImpact);
       this.accumulator -= STEP;
@@ -191,6 +198,30 @@ export class GameManager {
     this.reach = upgradeValue('magnet', upgrades);
   }
 
+  /** Tells effects and sound about footsteps, jumps and landings. */
+  private feelGround(): void {
+    const { player } = this;
+    const print = () => ({ position: player.position.clone(), up: player.up.clone(), footing: this.footing() });
+    if (player.jumped) events.emit('pip:jump', print());
+    if (player.landingImpact > SOFT_LANDING) {
+      events.emit('pip:land', { ...print(), speed: player.landingImpact });
+      this.walked = 0;
+    }
+    if (!player.grounded) return;
+    const { speed } = player;
+    this.walked = speed < 0.6 ? 0 : this.walked + speed * STEP;
+    if (this.walked < FOOTSTEP) return;
+    this.walked = 0;
+    events.emit('pip:step', { ...print(), sprinting: speed > PLAYER.walkSpeed * player.pace + 0.5 });
+  }
+
+  private footing(): Footing {
+    const { player, world } = this;
+    if (player.onProp) return 'wood';
+    const slippery = player.body === this.surface && (world.grip?.(player.up) ?? 1) < SLIPPERY;
+    return (slippery && world.slipperyFooting) || world.footing;
+  }
+
   private findNearby(): void {
     // The delivery comes before small talk when both are in reach.
     this.nearby =
@@ -203,7 +234,7 @@ export class GameManager {
   private findTargets(): void {
     this.missions.targets(this.time, this.targets);
     if (!useMissionStore.getState().active) {
-      const goal = nextGoal(this.world.id, usePlayerStore.getState().stars);
+      const goal = nextGoal(this.world.id, usePlayerStore.getState());
       if (goal) this.targets.push(this.places.position(goal.place));
     }
     this.nearestTarget = null;

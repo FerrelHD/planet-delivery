@@ -8,17 +8,22 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "audio": "node scripts/build-audio.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@react-three/fiber": "^9.8.2",
+    "howler": "^2.2.4",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "three": "^0.188.0",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "@types/howler": "^2.2.13",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.188.0",

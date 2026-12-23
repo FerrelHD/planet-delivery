@@ -11,16 +11,19 @@ export const PAGES = [
   { phase: 'planets', name: 'Planet map', key: 'M', code: 'KeyM' },
 ] as const satisfies readonly { phase: Phase; name: string; key: string; code: string }[];
 
-export const closeClipboard = () => useGameStore.getState().setPhase('playing');
+export const closeClipboard = () => useGameStore.getState().goBack();
 
 /** Frame around every page: the tabs on top, and the keys that switch or close it. */
 export function Clipboard({ title, children }: { title: string; children: ReactNode }) {
   const phase = useGameStore((state) => state.phase);
+  // The main menu opens single pages and not the whole clipboard.
+  const single = useGameStore((state) => state.back === 'title');
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.code === 'Escape') return closeClipboard();
       // Tab moves the focus in here, like everywhere else.
+      if (single) return;
       const page = event.code !== 'Tab' && !event.repeat && PAGES.find(({ code }) => code === event.code);
       if (!page) return;
       if (page.phase === useGameStore.getState().phase) closeClipboard();
@@ -28,12 +31,12 @@ export function Clipboard({ title, children }: { title: string; children: ReactN
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [single]);
 
   return (
     <div className={card.screen}>
       <section className={`${card.card} ${card.wide}`} aria-labelledby="page-title">
-        <nav className={styles.tabs} aria-label="Clipboard">
+        {!single && <nav className={styles.tabs} aria-label="Clipboard">
           {PAGES.map((page) => (
             <button
               key={page.phase}
@@ -44,7 +47,7 @@ export function Clipboard({ title, children }: { title: string; children: ReactN
               {page.name}
             </button>
           ))}
-        </nav>
+        </nav>}
         <h1 id="page-title">{title}</h1>
         {children}
       </section>

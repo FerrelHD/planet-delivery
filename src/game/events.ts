@@ -3,8 +3,24 @@ import type { MissionId, NpcId } from '../data/ids';
 import type { TreasureId } from '../data/treasures';
 import type { UpgradeId } from '../data/upgrades';
 
+/** What Pip's feet touch. */
+export type Footing = 'grass' | 'sand' | 'snow' | 'ice' | 'stone' | 'wood';
+
+interface Footprint {
+  position: Vector3;
+  up: Vector3;
+  footing: Footing;
+}
+
 /** Things that happen in the world. Effects, animation and sound listen; game logic only sends. */
 export interface GameEvents {
+  'pip:step': Footprint & { sprinting: boolean };
+  'pip:jump': Footprint;
+  'pip:land': Footprint & { speed: number };
+  /** Another letter of a sentence appeared. */
+  'dialogue:letter': { who: NpcId | 'pip' };
+  /** The results card is on screen. */
+  'result:shown': { stars: number; levelUp: boolean; opened: boolean };
   'npc:talk': { npc: NpcId };
   'mission:accepted': { mission: MissionId };
   'package:picked': { position: Vector3 };

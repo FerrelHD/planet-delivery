@@ -1,0 +1,52 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1rem, 5vw, 4rem);
+  overflow: auto;
+}
+
+/* The logo is a strip of parcel tape across a shipping label. */
+.logo {
+  display: grid;
+  justify-items: start;
+  margin: auto 0 0;
+  line-height: 0.95;
+}
+
+.small {
+  z-index: 1;
+  padding: 0.35rem 1rem 0.5rem;
+  font-size: clamp(1.7rem, 5vw, 3rem);
+  background: var(--cream);
+  border: 4px solid var(--ink);
+}
+
+.big {
+  margin: -0.55rem 0 0 1.4rem;
+  padding: 0.9rem 1.4rem 0.8rem;
+  font-size: clamp(2.9rem, 9vw, 5.6rem);
+  background: var(--orange);
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  transform: rotate(-2deg);
+}
+
+.tagline {
+  margin: 1.1rem 0;
+  padding: 0.15rem 0.6rem;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.menu {
+  width: min(100%, 22rem);
+  margin-bottom: auto;
+  padding: 0.9rem 1.1rem 1.1rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}

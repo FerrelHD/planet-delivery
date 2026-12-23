@@ -22,6 +22,9 @@ function Map() {
   const active = useMissionStore((state) => state.active);
   const stars = usePlayerStore((state) => state.stars);
   const list = useRef<HTMLUListElement>(null);
+  const fromTitle = useGameStore((state) => state.back === 'title');
+  const { travel, newGame, setPhase, hasSave, started } = useGameStore.getState();
+  const land = () => (hasSave || started ? setPhase('playing') : newGame());
 
   useEffect(() => {
     // The furthest open planet is almost always the one Pip came here for.
@@ -53,9 +56,14 @@ function Map() {
                   <Requirement planet={planet.id} />
                 )}
               </div>
-              {planet.id === here && <strong>You are here</strong>}
+              {planet.id === here && !fromTitle && <strong>You are here</strong>}
+              {planet.id === here && fromTitle && (
+                <button type="button" className={styles.fly} onClick={land}>
+                  Land on {planet.name}
+                </button>
+              )}
               {open && planet.id !== here && (
-                <button type="button" className={styles.fly} onClick={() => useGameStore.getState().travel(planet.id)}>
+                <button type="button" className={styles.fly} onClick={() => travel(planet.id)}>
                   Fly to {planet.name}
                 </button>
               )}
@@ -64,7 +72,7 @@ function Map() {
         })}
       </ul>
       <button type="button" className={styles.stay} onClick={closeClipboard}>
-        Stay on {PLANET_NAMES[here]}
+        {fromTitle ? 'Back to the menu' : `Stay on ${PLANET_NAMES[here]}`}
       </button>
     </Clipboard>
   );

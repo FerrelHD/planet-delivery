@@ -132,6 +132,8 @@ export function createGlacia(): WorldDefinition {
     weather: { color: '#ffffff', count: 260, size: 0.08, fall: 1.4, drift: 0.7 },
     height,
     paint,
+    footing: 'snow',
+    slipperyFooting: 'ice',
     grip: (dir) => 0.85 - 0.76 * smoothstep(-0.02, 0.05, ice(dir)),
     platforms,
     props: world.props,

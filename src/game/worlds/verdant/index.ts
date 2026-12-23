@@ -123,6 +123,7 @@ export function createVerdant(): WorldDefinition {
     },
     height,
     paint,
+    footing: 'grass',
     props: world.props,
     places: world.places,
     critters: world.critters,

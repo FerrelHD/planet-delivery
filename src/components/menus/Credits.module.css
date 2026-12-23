@@ -1,0 +1,16 @@
+.list {
+  margin: 0 0 1.2rem;
+}
+
+.list div {
+  padding-block: 0.7rem;
+  border-top: 3px dashed var(--ink);
+}
+
+.list dt {
+  font-weight: 700;
+}
+
+.list dd {
+  margin: 0;
+}

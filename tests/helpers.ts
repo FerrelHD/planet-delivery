@@ -9,7 +9,7 @@ import { closeResults } from '../src/game/missions/MissionManager';
 import type { MoveIntent } from '../src/game/player/PlayerController';
 import { WORLDS } from '../src/game/worlds';
 import { useDialogueStore } from '../src/store/dialogueStore';
-import { useGameStore } from '../src/store/gameStore';
+import { useGameStore, type Phase } from '../src/store/gameStore';
 import { useMissionStore } from '../src/store/missionStore';
 
 export const loadPlanet = async (planet: PlanetId, withProps = true) => {
@@ -110,13 +110,13 @@ export class Bot {
     finishTalking();
   }
 
-  /** Reads the results card, closes it and listens to the radio. */
-  result() {
+  /** Reads the results card, closes it and listens to the radio. After the last delivery the ending follows. */
+  result(next: Phase = 'playing') {
     expect(phase()).toBe('results');
     const value = useMissionStore.getState().result!;
     closeResults();
     finishTalking();
-    expect(phase()).toBe('playing');
+    expect(phase()).toBe(next);
     return value;
   }
 

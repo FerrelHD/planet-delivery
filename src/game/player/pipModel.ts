@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, SphereGeometry, BoxGeometry, TorusGeometry, type BufferGeometry } from 'three';
 import { ModelBuilder } from '../rendering/ModelBuilder';
-import { propMaterial } from '../rendering/materials';
+import { propMaterial, retro } from '../rendering/materials';
 
 const SUIT = '#efe3bf';
 const SUIT_SHADE = '#d8c99f';
@@ -97,7 +97,7 @@ export function createPip(): PipRig {
   // Two plain rectangles are the whole face. They ignore light so they always read clearly.
   const eyes = joint(head, [0, 0.29, 0.385]);
   const eyeGeometry = new BoxGeometry(0.055, 0.12, 0.03);
-  const eyeMaterial = new MeshBasicMaterial({ color: '#ffe9b0', fog: false });
+  const eyeMaterial = retro(new MeshBasicMaterial({ color: '#ffe9b0', fog: false }));
   geometries.push(eyeGeometry);
   for (const x of [-0.09, 0.09]) {
     const eye = new Mesh(eyeGeometry, eyeMaterial);
