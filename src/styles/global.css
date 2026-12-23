@@ -1,0 +1,33 @@
+:root {
+  --ink: #2b2118;
+  --cream: #f3e8c6;
+  --orange: #ee7a2b;
+  --orange-light: #f79a50;
+
+  color: var(--ink);
+  background: var(--ink);
+  font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  line-height: 1.4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The picture is drawn small and enlarged with hard pixels. */
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}

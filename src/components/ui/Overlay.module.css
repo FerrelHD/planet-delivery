@@ -1,0 +1,77 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(1rem, 5vw, 4rem);
+  overflow: auto;
+}
+
+/* Hard edges and a solid drop edge, like a sticker on a cardboard box. */
+.label {
+  width: min(100%, 25rem);
+  margin-block: auto 0;
+  padding: 1.5rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.heading {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  line-height: 1.05;
+}
+
+.controls {
+  margin: 1.25rem 0;
+  padding-top: 0.75rem;
+  border-top: 3px dashed var(--ink);
+}
+
+.controls div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  padding-block: 0.2rem;
+}
+
+.controls dt {
+  font-weight: 700;
+}
+
+.controls dd {
+  margin: 0;
+}
+
+.button {
+  width: 100%;
+  min-height: 3rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--orange);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--orange-light);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.button:active {
+  transform: translateY(2px);
+}
+
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--cream);
+}
