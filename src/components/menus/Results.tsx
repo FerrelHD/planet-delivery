@@ -6,7 +6,10 @@ import { STAR_MS } from '../../game/audio/soundtrack';
 import { events } from '../../game/events';
 import { closeResults } from '../../game/missions/MissionManager';
 import { useMissionStore, type MissionResult } from '../../store/missionStore';
-import styles from './Card.module.css';
+import { NPCS } from '../../data/npcs';
+import { PixelIcon } from '../ui/PixelIcon';
+import card from './Card.module.css';
+import styles from './Results.module.css';
 
 /** Leaves room to watch Pip celebrate before the paperwork. */
 const DELAY = 1300;
@@ -33,15 +36,17 @@ function ResultCard({ result }: { result: MissionResult }) {
   }, [result, visible]);
   if (!visible) return null;
 
+  const { title, package: parcel, giver, planet } = MISSIONS[result.id];
   const checks = [{ text: 'Deliver the parcel', done: true }, result.care, result.bonus];
   return (
-    <div className={styles.screen}>
-      <section className={styles.card} aria-labelledby="result-title">
-        <h1 id="result-title">Delivered</h1>
-        <p>{MISSIONS[result.id].title}</p>
+    <div className={card.screen}>
+      <section className={`${card.card} ${styles.receipt}`} aria-labelledby="result-title">
+        <h1 id="result-title" className={styles.stamp}>Delivered</h1>
+        <h2>{title}</h2>
+        <p>{parcel.name} from {NPCS[giver].name}, {PLANET_NAMES[planet]}</p>
         <p className={styles.stars} role="img" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (
-            <span key={n} className={n <= result.stars ? styles.earned : styles.missed} style={{ animationDelay: `${n * STAR_MS}ms` }}>★</span>
+            <span key={n} className={n <= result.stars ? undefined : card.missed} style={{ animationDelay: `${n * STAR_MS}ms` }}><PixelIcon name="star" size={6} /></span>
           ))}
         </p>
         <ul className={styles.checks}>
@@ -53,12 +58,12 @@ function ResultCard({ result }: { result: MissionResult }) {
           ))}
         </ul>
         <dl className={styles.pay}>
-          <div><dt>Coins</dt><dd>+{result.coins}</dd></div>
+          <div><dt><PixelIcon name="coin" size={3} />Coins</dt><dd>+{result.coins}</dd></div>
           <div><dt>XP</dt><dd>+{result.xp}</dd></div>
         </dl>
         {result.opened && <p className={styles.level}>New planet open: {PLANET_NAMES[result.opened]}. Take the rocket.</p>}
         {result.levelUp && <p className={styles.level}>You are now a level {result.levelUp} courier: {courierTitle(result.levelUp)}.</p>}
-        <button ref={button} type="button" className={styles.primary} onClick={closeResults}>
+        <button ref={button} type="button" className={card.primary} onClick={closeResults}>
           Continue
         </button>
       </section>

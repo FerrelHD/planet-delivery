@@ -49,6 +49,7 @@
   width: 5.5rem;
   height: 5.5rem;
   font: inherit;
+  font-family: var(--pixel);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--ink);
@@ -65,4 +66,12 @@
 .jump:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+}
+
+@media (max-height: 30rem) {
+  .jump {
+    bottom: 1.1rem;
+    width: 5rem;
+    height: 5rem;
+  }
 }

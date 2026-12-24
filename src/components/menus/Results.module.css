@@ -1,0 +1,130 @@
+/* A receipt torn off the roll. The shadow follows the teeth. */
+.receipt {
+  position: relative;
+  /* Leaves the coins in the corner in view while they go up. */
+  margin: auto clamp(0rem, 14vw, 13rem) auto auto;
+  padding-top: 1.6rem;
+  background: #fbf5e2;
+  border-bottom: 0;
+  box-shadow: none;
+  filter: drop-shadow(6px 6px 0 var(--ink));
+  animation: print 0.25s ease-out;
+}
+
+.receipt::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.5rem;
+  content: '';
+  background: var(--airmail);
+  border-bottom: 3px solid var(--ink);
+}
+
+.receipt::after {
+  position: absolute;
+  top: 100%;
+  right: -3px;
+  left: -3px;
+  height: 11px;
+  content: '';
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='11'%3E%3Cpath d='M0 0L8 8L16 0' fill='%23fbf5e2' stroke='%232b2118' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 16px 11px round;
+}
+
+@keyframes print {
+  from { opacity: 0; transform: translateY(-24px); }
+}
+
+.receipt h2 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.receipt .stamp {
+  width: fit-content;
+  margin: 0.4rem 0 1rem;
+  padding: 0.1rem 0.9rem;
+  font-size: 2.3rem;
+  color: #a8430c;
+  border: 4px solid;
+  rotate: -4deg;
+  animation: press 0.22s ease-in 0.2s backwards;
+}
+
+@keyframes press {
+  from { opacity: 0; scale: 1.8; }
+}
+
+/* The rating is the one thing to look at on this card. */
+.receipt .stars {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0.9rem 0;
+}
+
+/* One stamp after the other. */
+.stars span {
+  animation: star 0.28s ease-out backwards;
+}
+
+@keyframes star {
+  from { opacity: 0; transform: scale(2.1) rotate(-20deg); }
+}
+
+.checks {
+  margin: 0;
+  padding: 0.5rem 0 0;
+  list-style: none;
+  border-top: 3px dashed var(--ink);
+}
+
+.checks li {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding-block: 0.2rem;
+}
+
+.checks strong {
+  font-family: var(--pixel);
+  font-size: 1.15rem;
+}
+
+.undone strong {
+  font-weight: 400;
+}
+
+.pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
+  margin: 0.5rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 3px dashed var(--ink);
+}
+
+.pay div,
+.pay dt {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pay dd {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.receipt .level {
+  margin-top: 0.6rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt,
+  .receipt .stamp,
+  .stars span {
+    animation: none;
+  }
+}

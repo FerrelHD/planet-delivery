@@ -9,6 +9,7 @@ import type { GameManager } from './GameManager';
 import { input } from './input/Input';
 import { MissionScene } from './missions/MissionScene';
 import { Npcs } from './npc/NPC';
+import { PortraitStudio } from './npc/PortraitStudio';
 import { Planet } from './planet/Planet';
 import { Mechanisms } from './planet/Mechanisms';
 import { Sky } from './planet/Sky';
@@ -31,6 +32,7 @@ export function GameCanvas({ game }: { game: GameManager }) {
       <World key={game.serial} game={game} />
       <Particles />
       <SpaceStage />
+      <PortraitStudio />
       <Screen />
     </Canvas>
   );

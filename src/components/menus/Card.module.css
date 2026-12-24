@@ -39,6 +39,8 @@
   min-height: 2.75rem;
   padding: 0.3rem 1rem;
   font: inherit;
+  font-family: var(--pixel);
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--ink);
   background: transparent;
@@ -65,101 +67,7 @@
   background: var(--orange-light);
 }
 
-/* The rating is the one thing to look at on this card. */
-.card .stars {
-  margin: 0.6rem 0;
-  font-size: 3.2rem;
-  line-height: 1;
-}
-
-.earned {
-  color: var(--orange);
-  -webkit-text-stroke: 2px var(--ink);
-}
-
-/* One stamp after the other. */
-.stars span {
-  display: inline-block;
-  animation: stamp 0.28s ease-out backwards;
-}
-
-@keyframes stamp {
-  from { opacity: 0; transform: scale(2.1) rotate(-20deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stars span {
-    animation: none;
-  }
-}
-
-.missed {
-  color: transparent;
-  -webkit-text-stroke: 2px var(--ink);
-}
-
-.checks,
-.missions {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.checks li {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  padding-block: 0.25rem;
-}
-
-.undone strong {
-  font-weight: 400;
-}
-
-.pay {
-  display: flex;
-  gap: 2rem;
-  margin: 0.75rem 0 0;
-  padding-top: 0.75rem;
-  border-top: 3px dashed var(--ink);
-}
-
-.pay div {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.pay dd {
-  margin: 0;
-  font-weight: 700;
-}
-
-.card .level {
-  margin-top: 0.6rem;
-  font-weight: 700;
-}
-
-.missions li {
-  padding-block: 0.8rem;
-  border-top: 3px dashed var(--ink);
-}
-
-.missions li:first-child {
-  margin-top: 0.75rem;
-}
-
-.missions li button {
-  margin-top: 0.5rem;
-}
-
-.row {
-  display: flex;
-  gap: 1rem;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.card .details {
-  margin-top: 0.2rem;
-  font-size: 0.9rem;
+/* A star that was not earned is only its outline. */
+.missed path + path {
+  fill: transparent;
 }

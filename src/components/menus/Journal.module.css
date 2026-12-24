@@ -1,3 +1,32 @@
+/* An open book: what Pip counted on the left page, what Pip collected on the right one. */
+.book {
+  width: min(62rem, 100%);
+  margin: auto;
+}
+
+.pages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0.6rem;
+  background: linear-gradient(90deg, transparent calc(50% - 2.2rem), rgb(43 33 24 / 22%) 50%, transparent calc(50% + 2.2rem)) #fbf5e2;
+  border: 3px solid var(--ink);
+}
+
+.pages > div {
+  min-width: 0;
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+/* The fold. */
+.pages > div + div {
+  padding-left: 1.8rem;
+  border-left: 2px solid rgb(43 33 24 / 45%);
+}
+
+.pages h2 {
+  font-size: 1.35rem;
+}
+
 .totals {
   display: flex;
   flex-wrap: wrap;
@@ -48,51 +77,94 @@
   font-weight: 700;
 }
 
-.letters,
+.envelopes,
 .album {
-  margin: 0.6rem 0 0;
+  display: grid;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* Written on paper that is a little lighter than the clipboard. */
-.letters li {
-  margin-bottom: 0.6rem;
-  padding: 0.7rem 0.9rem;
-  background: #fbf5e2;
+.envelopes {
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: 0.4rem;
+}
+
+.envelopes button,
+.envelopes .gap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.envelopes .gap {
+  opacity: 0.45;
+}
+
+.envelopes [aria-pressed='true'] {
+  background: var(--orange);
+}
+
+/* Always the same height, so opening another letter does not move the stamps. */
+.letter {
+  min-height: 6.6rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--cream);
   border: 2px solid var(--ink);
 }
 
-.letters .from {
+.letter .from {
   margin-top: 0.3rem;
   font-size: 0.9rem;
 }
 
 .album {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
 }
 
 .album li {
   display: grid;
-  gap: 0.25rem;
-  place-content: center;
+  gap: 0.2rem;
+  align-content: center;
   justify-items: center;
-  min-height: 6.5rem;
-  padding: 0.4rem;
-  font-size: 0.85rem;
-  line-height: 1.2;
+  min-height: 6.2rem;
+  padding: 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.15;
   text-align: center;
 }
 
+/* Glued in, with holes along the edge. */
 .stamp {
-  background: #fbf5e2;
-  border: 4px dotted var(--ink);
+  background: var(--cream);
+  background-clip: padding-box;
+  border: 5px dotted var(--cream);
+  filter: drop-shadow(1px 1px 0 var(--ink)) drop-shadow(-1px -1px 0 var(--ink));
+}
+
+.stamp:nth-child(odd) {
+  rotate: -2deg;
 }
 
 .gap {
   border: 2px dashed var(--ink);
+}
+
+@media (max-width: 56rem) {
+  .pages {
+    grid-template-columns: 1fr;
+    background: #fbf5e2;
+  }
+
+  .pages > div + div {
+    padding-left: 1.2rem;
+    border-top: 3px dashed var(--ink);
+    border-left: 0;
+  }
 }
 
 @media (max-width: 34rem) {
@@ -105,7 +177,23 @@
     padding-right: 0.25rem;
   }
 
+  .pages > div,
+  .pages > div + div {
+    padding-inline: 0.7rem;
+  }
+
+  .album {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .planet svg {
     display: none;
+  }
+}
+
+/* The smallest phones: the book gets the full width of the clipboard. */
+@media (max-width: 24rem) {
+  .pages {
+    margin-inline: -1rem;
   }
 }

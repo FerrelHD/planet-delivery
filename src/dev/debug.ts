@@ -4,6 +4,8 @@ import type { MissionId, PlanetId } from '../data/ids';
 import { MISSION_LIST } from '../data/missions';
 import { PLANETS } from '../data/planets';
 import type { PlaceId } from '../data/ids';
+import { useMissionStore } from '../store/missionStore';
+import { useDialogueStore } from '../store/dialogueStore';
 import { useGameStore } from '../store/gameStore';
 import { usePlayerStore } from '../store/playerStore';
 
@@ -23,6 +25,8 @@ export function exposeDebug(game: GameManager): void {
       game,
       store: useGameStore,
       players: usePlayerStore,
+      missions: useMissionStore,
+      dialogue: useDialogueStore,
       fly(planet: PlanetId) {
         openUpTo(planet);
         useGameStore.getState().travel(planet);

@@ -1,0 +1,124 @@
+.receipts {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0.9rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Paper torn off a roll. The teeth hang below the box, so the gap leaves room for them. */
+.receipt {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 9.5rem;
+  background: #fbf5e2;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+}
+
+.receipt::after {
+  position: absolute;
+  top: 100%;
+  right: -3px;
+  left: -3px;
+  height: 11px;
+  content: '';
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='11'%3E%3Cpath d='M0 0L8 8L16 0' fill='%23fbf5e2' stroke='%232b2118' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 16px 11px round;
+}
+
+.job {
+  padding: 0.7rem 1rem 0.6rem;
+}
+
+.receipt h2 {
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+
+.job .kind {
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.job button {
+  margin-top: 0.6rem;
+}
+
+/* Where the stub tears off. */
+.stub {
+  display: grid;
+  gap: 0.35rem;
+  align-content: center;
+  justify-items: center;
+  padding: 0.7rem 0.5rem 0.6rem;
+  border-left: 3px dashed var(--ink);
+}
+
+.state,
+.pay {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-family: var(--pixel);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* Pressed on by hand, so it is never quite straight. */
+.stamp {
+  margin-block: 0.3rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 1.25rem;
+  color: #a8430c;
+  border: 3px solid;
+  rotate: -6deg;
+  animation: press 0.22s ease-in 0.12s backwards;
+}
+
+@keyframes press {
+  from { opacity: 0; scale: 1.8; }
+}
+
+.stars {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.locked {
+  background: var(--cream-dark);
+}
+
+.locked::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='11'%3E%3Cpath d='M0 0L8 8L16 0' fill='%23d9c795' stroke='%232b2118' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 34rem) {
+  .receipt {
+    grid-template-columns: 1fr;
+  }
+
+  .stub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.9rem;
+    align-items: center;
+    padding-inline: 1rem;
+    border-top: 3px dashed var(--ink);
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
+}

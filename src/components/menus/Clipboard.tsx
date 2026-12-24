@@ -14,7 +14,7 @@ export const PAGES = [
 export const closeClipboard = () => useGameStore.getState().goBack();
 
 /** Frame around every page: the tabs on top, and the keys that switch or close it. */
-export function Clipboard({ title, children }: { title: string; children: ReactNode }) {
+export function Clipboard({ title, size = card.wide, children }: { title: string; size?: string; children: ReactNode }) {
   const phase = useGameStore((state) => state.phase);
   // The main menu opens single pages and not the whole clipboard.
   const single = useGameStore((state) => state.back === 'title');
@@ -35,7 +35,7 @@ export function Clipboard({ title, children }: { title: string; children: ReactN
 
   return (
     <div className={card.screen}>
-      <section className={`${card.card} ${card.wide}`} aria-labelledby="page-title">
+      <section className={`${card.card} ${size}`} aria-labelledby="page-title">
         {!single && <nav className={styles.tabs} aria-label="Clipboard">
           {PAGES.map((page) => (
             <button

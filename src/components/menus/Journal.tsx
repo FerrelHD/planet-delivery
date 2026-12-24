@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MISSION_LIST } from '../../data/missions';
 import { PLANETS, PLANET_NAMES } from '../../data/planets';
 import { countFound, kindOf, LETTERS, STAMPS, TREASURE_KINDS, TREASURES, treasuresOn } from '../../data/treasures';
@@ -7,6 +7,7 @@ import { courierTitle, levelFor, MAX_LEVEL } from '../../game/progression/XPSyst
 import { useGameStore } from '../../store/gameStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { PlanetIcon } from '../travel/PlanetIcon';
+import { PixelIcon } from '../ui/PixelIcon';
 import card from './Card.module.css';
 import { Clipboard, closeClipboard } from './Clipboard';
 import styles from './Journal.module.css';
@@ -21,11 +22,17 @@ function JournalPage() {
   // The button is at the end of a long page, so focusing it must not scroll there.
   useEffect(() => button.current?.focus({ preventScroll: true }), []);
   return (
-    <Clipboard title="Journal">
-      <Courier />
-      <Collection />
-      <Letters />
-      <Stamps />
+    <Clipboard title="Journal" size={styles.book}>
+      <div className={styles.pages}>
+        <div>
+          <Courier />
+          <Collection />
+        </div>
+        <div>
+          <Letters />
+          <Stamps />
+        </div>
+      </div>
       <button ref={button} type="button" className={card.primary} onClick={closeClipboard}>
         Back to work
       </button>
@@ -90,22 +97,37 @@ function Collection() {
   );
 }
 
+/** One envelope for each letter. Found ones open, the others are only an outline. */
 function Letters() {
   const found = usePlayerStore((state) => state.found);
-  const letters = found.filter((id) => kindOf(id) === 'letter');
-  const total = Object.keys(LETTERS).length;
+  const [open, setOpen] = useState(() => found.filter((id) => kindOf(id) === 'letter').at(-1));
+  const ids = PLANETS.flatMap(({ id }) => treasuresOn(id, 'letter'));
   return (
-    <section className={styles.part}>
-      <h2>Lost Letters, {letters.length} of {total}</h2>
-      {letters.length === 0 && <p>None yet. Letters get lost behind things. Look there.</p>}
-      <ul className={styles.letters}>
-        {letters.map((id) => (
+    <section>
+      <h2>Lost Letters, {countFound(found, 'letter')} of {ids.length}</h2>
+      <ul className={styles.envelopes}>
+        {ids.map((id, i) => (
           <li key={id}>
-            <p>{LETTERS[id].text}</p>
-            <p className={styles.from}>{LETTERS[id].from}. Found on {PLANET_NAMES[id.split('-')[0] as keyof typeof PLANET_NAMES]}.</p>
+            {found.includes(id) ? (
+              <button type="button" aria-pressed={id === open} aria-label={`Letter ${i + 1}, from ${LETTERS[id].from}`} onClick={() => setOpen(id)}>
+                <PixelIcon name="letter" />
+              </button>
+            ) : (
+              <span className={styles.gap} role="img" aria-label={`Letter ${i + 1}, missing`} />
+            )}
           </li>
         ))}
       </ul>
+      <div className={styles.letter} aria-live="polite">
+        {open ? (
+          <>
+            <p>{LETTERS[open].text}</p>
+            <p className={styles.from}>{LETTERS[open].from}. Found on {PLANET_NAMES[open.split('-')[0] as keyof typeof PLANET_NAMES]}.</p>
+          </>
+        ) : (
+          <p>None yet. Letters get lost behind things. Look there.</p>
+        )}
+      </div>
     </section>
   );
 }

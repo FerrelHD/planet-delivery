@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent } from 'react';
 import { input } from '../../game/input/Input';
-import { readStick, STICK_RADIUS } from '../../game/input/touch';
+import { followThumb, readStick, STICK_RADIUS } from '../../game/input/touch';
 import { useGameStore } from '../../store/gameStore';
 import styles from './TouchControls.module.css';
 
@@ -27,7 +27,10 @@ function useFinger(down: (event: PointerEvent<HTMLElement>) => void, move: (even
   };
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (finger.current !== null) return;
+      // The first finger on an empty screen is the primary one. A finger still remembered then was lifted without
+      // the browser saying so, and must not block the controls.
+      const held = finger.current !== null && !event.isPrimary && event.currentTarget.hasPointerCapture(finger.current);
+      if (held) return;
       finger.current = event.pointerId;
       event.currentTarget.setPointerCapture(event.pointerId);
       down(event);
@@ -65,20 +68,25 @@ function StickArea() {
     const stick = readStick(dx, dy, sprinting.current);
     sprinting.current = stick.sprint;
     input.setStick(stick);
-    const inside = Math.min(1, STICK_RADIUS / (Math.hypot(dx, dy) || 1));
-    knob.current!.style.transform = `translate(${dx * inside}px, ${dy * inside}px)`;
+    knob.current!.style.transform = `translate(${dx}px, ${dy}px)`;
     base.current!.toggleAttribute('data-sprint', stick.sprint);
+  };
+  const place = (area: HTMLElement, { x, y }: { x: number; y: number }) => {
+    const { left, top } = area.getBoundingClientRect();
+    const rest = base.current!;
+    rest.style.translate = `${x - left - rest.offsetLeft - rest.offsetWidth / 2}px ${y - top - rest.offsetTop - rest.offsetHeight / 2}px`;
+    centre.current = { x, y };
   };
   const finger = useFinger(
     ({ clientX: x, clientY: y, currentTarget }) => {
-      const area = currentTarget.getBoundingClientRect();
-      const rest = base.current!;
-      const [left, top] = [rest.offsetLeft + rest.offsetWidth / 2, rest.offsetTop + rest.offsetHeight / 2];
-      rest.style.translate = `${x - area.left - left}px ${y - area.top - top}px`;
-      centre.current = { x, y };
+      place(currentTarget, { x, y });
       push(0, 0);
     },
-    (event) => push(event.clientX - centre.current.x, event.clientY - centre.current.y),
+    ({ clientX: x, clientY: y, currentTarget }) => {
+      const next = followThumb(centre.current, { x, y });
+      if (next !== centre.current) place(currentTarget, next);
+      push(x - next.x, y - next.y);
+    },
     () => {
       push(0, 0);
       base.current!.style.translate = '';

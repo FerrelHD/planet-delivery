@@ -11,6 +11,7 @@ A PS1-style 3D browser game about Pip, a small space courier who runs around tin
 | ![Pip talks to Bram, a snail in a courier cap, in front of the delivery station](docs/screenshots/dialogue.webp) | ![Verdant: the delivery station and the rocket on a green hill](docs/screenshots/verdant.webp) |
 | ![Dusty: Pip meets Nana Dune, a tortoise, beside a house in the desert](docs/screenshots/dusty.webp) | ![Glacia: a snowman in a straw hat next to a crate of mail](docs/screenshots/glacia.webp) |
 | ![Vortex: Zib stands on the ground and Zob hangs from the floating rock above](docs/screenshots/vortex.webp) | ![Eclipse: Umbra waits in front of a tall closed gate in the dark](docs/screenshots/eclipse.webp) |
+| ![The planet map: five planets joined by a route, two of them still locked](docs/screenshots/map.webp) | ![The journal, an open book with found letters and stamps](docs/screenshots/journal.webp) |
 
 **Status:** complete. Five planets and 15 deliveries from the intro to the ending, with music, sound, settings, upgrades, collectibles, automatic saving and free play afterwards. The design is in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
 
@@ -100,6 +101,7 @@ If the browser does not hand over the mouse, hold a mouse button and drag to loo
 - **Movement:** a fixed 60 Hz simulation. Up is always away from the centre of the nearest planet or floating rock. Rapier handles collisions with props only.
 - **Deliveries:** missions are plain data in `src/data/missions.ts` and `src/data/missions/`, run by `src/game/missions/MissionManager.ts`.
 - **Controls:** `src/game/input/Input.ts` turns keys, mouse and fingers into the same few commands. The buttons for fingers are in `src/components/touch`.
+- **Look of the interface:** colors and fonts are set in `src/styles/global.css`, small pixel drawings in `src/components/ui/PixelIcon.tsx`. The portraits in conversations are taken from the 3D characters by `src/game/npc/PortraitStudio.tsx`. The fonts Jersey 15 and Bitter are under the SIL Open Font License, see `public/assets/fonts/LICENSE.txt`.
 - **Collectibles:** placed in each world file, picked up by `src/game/collectibles/Collectibles.ts`. Saves refer to them by number, so add new ones at the end.
 - **Saves:** `src/game/save/SaveManager.ts` checks every value it reads. When the format changes, raise `SAVE_VERSION` and add a migration.
 - **Picture:** `src/game/rendering/materials.ts` snaps corners to a coarse grid and bends textures on small props. `RetroPass.ts` reduces the colors and adds the dither pattern.

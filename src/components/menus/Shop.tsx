@@ -3,7 +3,7 @@ import { MAX_UPGRADE, nextPrice, UPGRADES, type UpgradeDefinition, type UpgradeI
 import { events } from '../../game/events';
 import { useGameStore } from '../../store/gameStore';
 import { usePlayerStore } from '../../store/playerStore';
-import card from './Card.module.css';
+import { PixelIcon } from '../ui/PixelIcon';
 import { Clipboard, closeClipboard } from './Clipboard';
 import styles from './Shop.module.css';
 
@@ -18,7 +18,7 @@ function ShopPage() {
   const close = useRef<HTMLButtonElement>(null);
   const [news, setNews] = useState('');
 
-  useEffect(() => (list.current?.querySelector('button') ?? close.current)?.focus(), []);
+  useEffect(() => (list.current?.querySelector('button') ?? close.current)?.focus({ preventScroll: true }), []);
 
   const buy = ({ id, name }: UpgradeDefinition) => {
     if (!usePlayerStore.getState().buyUpgrade(id)) return;
@@ -28,11 +28,13 @@ function ShopPage() {
   };
 
   return (
-    <Clipboard title="Upgrades">
-      <p>
-        You have <strong>{coins} coins</strong>. <span role="status">{news}</span>
+    <Clipboard title="Upgrades" size={styles.catalogue}>
+      <p className={styles.purse}>
+        <PixelIcon name="coin" size={3} />
+        <span><span className={styles.coins}>{coins}</span> coins to spend.</span>
+        <span role="status">{news}</span>
       </p>
-      <ul ref={list} className={card.missions}>
+      <ul ref={list} className={styles.offers}>
         {UPGRADES.map((upgrade) => (
           <Offer key={upgrade.id} upgrade={upgrade} onBuy={() => buy(upgrade)} />
         ))}
@@ -50,30 +52,26 @@ function Offer({ upgrade, onBuy }: { upgrade: UpgradeDefinition; onBuy: () => vo
   const price = nextPrice(level);
   return (
     <li className={styles.offer}>
-      <UpgradeIcon id={upgrade.id} />
-      <div>
-        <div className={styles.name}>
-          <h2>{upgrade.name}</h2>
-          <span className={styles.pips} role="img" aria-label={`Level ${level} of ${MAX_UPGRADE}`}>
-            {Array.from({ length: MAX_UPGRADE }, (_, i) => (
-              <span key={i} className={i < level ? styles.filled : undefined} />
-            ))}
-          </span>
-        </div>
+      <div className={styles.picture}><UpgradeIcon id={upgrade.id} /></div>
+      <div className={styles.text}>
+        <h2>{upgrade.name}</h2>
         <p>{upgrade.description}</p>
-        <p className={card.details}>
-          Now: {upgrade.effect(upgrade.values[level])}.
-          {price !== null && <strong> Next: {upgrade.effect(upgrade.values[level + 1])}.</strong>}
+      </div>
+      <div className={styles.level}>
+        <span className={styles.bar} role="img" aria-label={`Level ${level} of ${MAX_UPGRADE}`}>
+          {Array.from({ length: MAX_UPGRADE }, (_, i) => (
+            <span key={i} className={i < level ? styles.filled : undefined} />
+          ))}
+        </span>
+        <p>
+          Now: {upgrade.effect(upgrade.values[level])}
+          {price !== null && <strong>Next: {upgrade.effect(upgrade.values[level + 1])}</strong>}
         </p>
       </div>
       {price === null ? (
-        <strong>Fully upgraded</strong>
+        <strong className={styles.sold}>Fully upgraded</strong>
       ) : price > coins ? (
-        <p className={styles.price}>
-          <strong>{price} coins</strong>
-          <br />
-          {price - coins} more needed
-        </p>
+        <p className={styles.sold}><PixelIcon name="coin" /> {price}, {price - coins} more needed</p>
       ) : (
         <button type="button" className={styles.buy} onClick={onBuy} aria-label={`Buy ${upgrade.name} level ${level + 1} for ${price} coins`}>
           Buy for {price}
@@ -116,7 +114,7 @@ const ICONS: Record<UpgradeId, React.ReactNode> = {
 
 function UpgradeIcon({ id }: { id: UpgradeId }) {
   return (
-    <svg width="58" height="58" viewBox="0 0 58 58" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 58 58" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" fill="none" aria-hidden="true">
       {ICONS[id]}
     </svg>
   );

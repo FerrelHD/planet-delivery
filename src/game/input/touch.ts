@@ -25,6 +25,18 @@ export function readStick(dx: number, dy: number, sprinting: boolean): Stick {
   return { x: (dx / length) * strength, y: (-dy / length) * strength, sprint: push >= (sprinting ? SPRINT_OFF : SPRINT_ON) };
 }
 
+/**
+ * Where the centre of the stick belongs. A thumb that slides past the rim drags the stick along. Otherwise the
+ * centre is left far behind, and moving the thumb sideways or back hardly changes the direction.
+ */
+export function followThumb(centre: { x: number; y: number }, thumb: { x: number; y: number }): { x: number; y: number } {
+  const [dx, dy] = [thumb.x - centre.x, thumb.y - centre.y];
+  const length = Math.hypot(dx, dy);
+  if (length <= STICK_RADIUS) return centre;
+  const keep = STICK_RADIUS / length;
+  return { x: thumb.x - dx * keep, y: thumb.y - dy * keep };
+}
+
 /** Shows the controls that fit what the player is using. Laptops with a touch screen can switch at any time. */
 export function watchTouch(): void {
   const use = (touch: boolean) => {

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Line } from '../../data/ids';
 import { NPCS } from '../../data/npcs';
 import { events } from '../../game/events';
+import { PLANETS } from '../../data/planets';
 import { useDialogueStore } from '../../store/dialogueStore';
+import { useGameStore } from '../../store/gameStore';
+import { usePortraitStore } from '../../store/portraitStore';
 import styles from './DialogueBox.module.css';
 
 const LETTERS_PER_SECOND = 55;
@@ -57,7 +60,8 @@ function SpokenLine({ who, speaker, text, offer }: { who: Line['who']; speaker: 
   }, [decline, offer, proceed]);
 
   return (
-    <section className={styles.box} aria-label={`${speaker} is talking`}>
+    <section className={who === 'pip' ? `${styles.box} ${styles.pip}` : styles.box} aria-label={`${speaker} is talking`}>
+      <Portrait who={who} />
       <h2 className={styles.speaker}>{speaker}</h2>
       {/* The full text sits underneath, so the box never changes size and screen readers get it at once. */}
       <p className={styles.text}>
@@ -78,5 +82,19 @@ function SpokenLine({ who, speaker, text, offer }: { who: Line['who']; speaker: 
         </button>
       </div>
     </section>
+  );
+}
+
+/** Everyone here is on a postage stamp, in the color of the planet they live on. Pip belongs to all of them. */
+function Portrait({ who }: { who: Line['who'] }) {
+  const picture = usePortraitStore((state) => state[who]);
+  const planet = useGameStore((state) => state.planet);
+  const [main, band] = PLANETS.find(({ id }) => id === planet)!.colors;
+  // Everyone on Eclipse is as dark as the planet, so there the bright color goes behind them.
+  const color = who === 'pip' ? undefined : planet === 'eclipse' ? band : main;
+  return (
+    <div className={styles.stamp} aria-hidden="true">
+      <div style={{ backgroundColor: color }}>{picture && <img src={picture} alt="" />}</div>
+    </div>
   );
 }

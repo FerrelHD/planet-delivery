@@ -9,6 +9,7 @@ import { levelFor, MAX_LEVEL } from '../../game/progression/XPSystem';
 import { useGameStore } from '../../store/gameStore';
 import { useMissionStore, type ActiveMission } from '../../store/missionStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { PixelIcon } from '../ui/PixelIcon';
 import { TouchButton } from '../touch/TouchButton';
 import { TouchControls } from '../touch/TouchControls';
 import styles from './Hud.module.css';
@@ -78,14 +79,12 @@ function Wallet() {
   const canUpgrade = usePlayerStore((state) => UPGRADES.some(({ id }) => (nextPrice(state.upgrades[id]) ?? Infinity) <= state.coins));
   return (
     <section className={styles.wallet} aria-label="Courier">
-      <p>
-        <span className={styles.coin} aria-hidden="true" />
+      <p className={styles.coins}>
+        <PixelIcon name="coin" size={3} />
         {/* A new key replays the little hop whenever the number changes. */}
-        <strong key={coins} className={styles.count}>{coins}</strong> <span className={styles.unit}>coins</span>
+        <span key={coins} className={styles.count}>{coins}</span> <span className={styles.hidden}>coins</span>
       </p>
-      <p>
-        Level <strong>{level}</strong>
-      </p>
+      <p className={styles.level}>Level {level}</p>
       <div className={styles.bar} role="progressbar" aria-label="Progress to next level" aria-valuenow={Math.round(progress * 100)}>
         <span style={{ width: `${progress * 100}%` }} />
       </div>
@@ -112,7 +111,7 @@ function Objective() {
       <section className={styles.objective} aria-label="Objective">
         <h2>{goal?.title ?? 'All delivered'}</h2>
         <p>{goal?.text ?? 'Nothing left to carry here. Look around, or take the rocket.'}</p>
-        {goal && distance !== null && <p className={styles.distance}>{distance} m away</p>}
+        {goal && distance !== null && <p className={styles.row}><Distance metres={distance} /></p>}
       </section>
     );
   }
@@ -127,12 +126,14 @@ function Objective() {
     : [0, 0];
   return (
     <section className={styles.objective} aria-label="Objective">
-      <h2>{mission.title}</h2>
-      <p>
-        {step.objective}
-        {total > 1 && <strong> ({done} of {total})</strong>}
-      </p>
-      {distance !== null && <p className={styles.distance}>{distance} m away</p>}
+      <h2><PixelIcon name="parcel" />{mission.title}</h2>
+      <p>{step.objective}</p>
+      {(distance !== null || total > 1) && (
+        <p className={styles.row}>
+          {distance !== null && <Distance metres={distance} />}
+          {total > 1 && <Steps done={done} total={total} />}
+        </p>
+      )}
       {(active.status === 'inProgress' || active.seconds > 0) && <ParcelState active={active} />}
       <p className={styles.bonus}>
         <span className={active.bonusDone ? styles.checked : styles.box} aria-hidden="true" />
@@ -142,6 +143,19 @@ function Objective() {
         </span>
       </p>
     </section>
+  );
+}
+
+function Distance({ metres }: { metres: number }) {
+  return <span><span className={styles.big}>{metres} m</span> away</span>;
+}
+
+/** One square for each stop, bee or crystal, filled in as they are done. */
+function Steps({ done, total }: { done: number; total: number }) {
+  return (
+    <span className={styles.steps} role="img" aria-label={`${done} of ${total} done`}>
+      {Array.from({ length: total }, (_, i) => <span key={i} className={i < done ? styles.checked : styles.box} />)}
+    </span>
   );
 }
 
@@ -157,23 +171,36 @@ function ParcelState({ active }: { active: ActiveMission }) {
     const marks = Math.round(active.condition * PARCEL.fragileMarks);
     return (
       // A new key restarts the shake animation on every hit.
-      <p key={shaken} className={shaken ? styles.shake : undefined}>
-        {name}: {marks === 0 ? 'mostly crumbs' : `${marks} of ${PARCEL.fragileMarks} intact`}
+      <p key={shaken} className={shaken ? `${styles.state} ${styles.shake}` : styles.state}>
+        {name}
+        <span className={styles.marks} role="img" aria-label={marks === 0 ? 'broken' : `${marks} of ${PARCEL.fragileMarks} intact`}>
+          {Array.from({ length: PARCEL.fragileMarks }, (_, i) => <PixelIcon key={i} name={i < marks ? 'parcel' : 'broken'} />)}
+        </span>
       </p>
     );
   }
   if (mission.limit) {
     const left = Math.max(0, mission.limit.seconds - active.seconds);
     return (
-      <p className={left <= 15 ? styles.hurry : undefined}>
-        Time left {clock(left)} <span className={styles.unit}>(star under {clock(mission.parSeconds)})</span>
+      <p className={left <= 15 ? `${styles.state} ${styles.hurry}` : styles.state}>
+        <span><PixelIcon name="clock" /> <span className={styles.big}>{clock(left)}</span> left</span>
+        <span className={styles.unit}>Star under {clock(mission.parSeconds)}</span>
       </p>
     );
   }
-  if (trait.kind === 'melting') return <p>{name}: {Math.round(active.condition * 100)}% solid</p>;
+  if (trait.kind === 'melting') {
+    const solid = Math.round(active.condition * 100);
+    return (
+      <div className={styles.state}>
+        <p>{name}, {solid}% solid</p>
+        <div className={styles.bar} aria-hidden="true"><span style={{ width: `${solid}%` }} /></div>
+      </div>
+    );
+  }
   return (
-    <p>
-      Time {clock(active.seconds)} <span className={styles.unit}>(star under {clock(mission.parSeconds)})</span>
+    <p className={styles.state}>
+      <span><PixelIcon name="clock" /> <span className={styles.big}>{clock(active.seconds)}</span></span>
+      <span className={styles.unit}>Star under {clock(mission.parSeconds)}</span>
     </p>
   );
 }

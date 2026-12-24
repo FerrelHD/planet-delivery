@@ -106,7 +106,8 @@
   display: grid;
   place-items: center;
   min-height: 2.75rem;
-  font-weight: 700;
+  font-family: var(--pixel);
+  font-size: 1.1rem;
   border: 3px solid var(--ink);
   cursor: pointer;
 }

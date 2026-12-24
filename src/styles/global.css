@@ -1,4 +1,32 @@
+/* One pixel font for signs and buttons, one print font for reading. The licences are in public/assets/fonts. */
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('./fonts/jersey-15.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  /* Its letters are small for their size, so this keeps sizes comparable. */
+  size-adjust: 124%;
+}
+
+@font-face {
+  font-family: Bitter;
+  src: url('./fonts/bitter-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Bitter;
+  src: url('./fonts/bitter-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
+  --pixel: 'Jersey 15', 'Trebuchet MS', sans-serif;
+  /* The striped edge of an airmail envelope. Marks what is being said or sent. */
+  --airmail: repeating-linear-gradient(-45deg, var(--orange) 0 10px, var(--cream) 10px 20px, var(--ink) 20px 30px, var(--cream) 30px 40px);
+
   --ink: #2b2118;
   --cream: #f3e8c6;
   --cream-dark: #d9c795;
@@ -7,8 +35,10 @@
 
   color: var(--ink);
   background: var(--ink);
-  font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  font-family: Bitter, Georgia, serif;
   line-height: 1.4;
+  scrollbar-color: var(--ink) transparent;
+  scrollbar-width: thin;
 }
 
 *,
@@ -19,6 +49,13 @@
 
 body {
   margin: 0;
+}
+
+h1,
+h2,
+legend,
+kbd {
+  font-family: var(--pixel);
 }
 
 #root {

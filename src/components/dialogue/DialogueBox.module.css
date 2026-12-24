@@ -2,24 +2,85 @@
   position: fixed;
   bottom: clamp(1rem, 5vh, 3rem);
   left: 50%;
-  width: min(40rem, calc(100% - 2rem));
-  padding: 1.4rem 1.4rem 1rem;
+  width: min(46rem, calc(100% - 2rem));
+  min-height: 11.2rem;
+  padding: 1.5rem 1.4rem 1.1rem 11rem;
   background: var(--cream);
   border: 3px solid var(--ink);
   box-shadow: 6px 6px 0 var(--ink);
   transform: translateX(-50%);
 }
 
+/* The edge of an airmail envelope. */
+.box::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.5rem;
+  content: '';
+  background: var(--airmail);
+  border-bottom: 3px solid var(--ink);
+}
+
+.pip {
+  padding-right: 11rem;
+  padding-left: 1.4rem;
+}
+
+/* Paper with holes along the edge. Its sides are multiples of the 14 pixels between two holes. */
+.stamp {
+  position: absolute;
+  bottom: 1.2rem;
+  left: 1.2rem;
+  width: 140px;
+  height: 154px;
+  padding: 11px;
+  background:
+    linear-gradient(#fbf5e2 0 0) center / calc(100% - 9px) calc(100% - 9px) no-repeat,
+    radial-gradient(circle, transparent 0 4px, #fbf5e2 4.5px) -7px -7px / 14px 14px;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+  transform: rotate(-3deg);
+}
+
+.pip .stamp {
+  right: 1.2rem;
+  left: auto;
+  transform: rotate(3deg);
+}
+
+.stamp > div {
+  display: grid;
+  place-items: end center;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cream-dark);
+}
+
+/* A little hop for every new sentence, so it is clear who is speaking. */
+.stamp img {
+  width: 100%;
+  image-rendering: pixelated;
+  animation: speak 0.22s ease-out;
+}
+
+@keyframes speak {
+  50% { transform: translateY(-6px); }
+}
+
 .speaker {
   position: absolute;
-  top: -1.1rem;
-  left: 1rem;
+  top: -1.3rem;
+  left: 10.4rem;
   margin: 0;
-  padding: 0.2rem 0.8rem;
-  font-size: 1.1rem;
+  padding: 0.1rem 0.9rem;
+  font-size: 1.5rem;
   line-height: 1.4;
   background: var(--orange);
   border: 3px solid var(--ink);
+}
+
+.pip .speaker {
+  right: 10.4rem;
+  left: auto;
 }
 
 .text {
@@ -44,6 +105,8 @@
   min-height: 2.75rem;
   padding: 0.3rem 1rem;
   font: inherit;
+  font-family: var(--pixel);
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--ink);
   background: transparent;
@@ -72,6 +135,7 @@
   margin-right: 0.3rem;
   padding: 0 0.35rem;
   font: inherit;
+  font-family: var(--pixel);
   background: var(--cream);
   border: 2px solid var(--ink);
 }
@@ -82,4 +146,60 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* On phones the stamp sits on top of the letter, so the text keeps the full width. */
+@media (max-width: 38rem) {
+  .box,
+  .pip {
+    min-height: 0;
+    padding: 1.7rem 1.1rem 1rem;
+  }
+
+  .stamp {
+    top: -98px;
+    bottom: auto;
+    width: 98px;
+    height: 112px;
+    padding: 9px;
+  }
+
+  .speaker {
+    left: 8rem;
+  }
+
+  .pip .speaker {
+    right: 8rem;
+  }
+}
+
+/* A phone on its side needs the height for the world. */
+@media (max-height: 30rem) and (min-width: 38.01rem) {
+  .box,
+  .pip {
+    bottom: 0.6rem;
+    min-height: 8.6rem;
+    padding-block: 1.3rem 0.7rem;
+  }
+
+  .stamp {
+    bottom: 0.7rem;
+    height: 126px;
+    width: 126px;
+  }
+
+  .text {
+    min-height: 2.8em;
+    font-size: 1.05rem;
+  }
+
+  .actions {
+    margin-top: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp img {
+    animation: none;
+  }
 }

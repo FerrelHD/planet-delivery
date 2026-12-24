@@ -35,6 +35,8 @@
   min-height: 2.75rem;
   padding: 0.3rem 1.1rem;
   font: inherit;
+  font-family: var(--pixel);
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--ink);
   background: transparent;
@@ -63,6 +65,7 @@
   margin-right: 0.3rem;
   padding: 0 0.35rem;
   font: inherit;
+  font-family: var(--pixel);
   background: var(--cream);
   border: 2px solid var(--ink);
 }

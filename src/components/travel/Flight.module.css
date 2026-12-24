@@ -12,7 +12,8 @@
 
 .flight p {
   margin: 0;
-  font-size: 1.8rem;
+  font-family: var(--pixel);
+  font-size: 2rem;
   font-weight: 700;
 }
 

@@ -14,23 +14,66 @@
   padding: 0.7rem 0.9rem;
   background: var(--cream);
   border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 rgb(43 33 24 / 55%);
 }
 
 .objective {
   position: absolute;
   top: 1rem;
   left: 1rem;
-  width: min(19rem, calc(100% - 11rem));
+  width: min(21rem, calc(100% - 11rem));
 }
 
+/* The address strip of the label. It runs over the padding up to the border. */
 .objective h2 {
-  margin: 0 0 0.15rem;
-  font-size: 1.05rem;
-  line-height: 1.2;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: -0.7rem -0.9rem 0.6rem;
+  padding: 0.3rem 0.9rem 0.4rem;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--cream);
+  background: var(--ink);
 }
 
-.distance {
-  font-weight: 700;
+.objective h2 svg {
+  flex: none;
+}
+
+.row,
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.state {
+  margin-top: 0.45rem !important;
+}
+
+.state .bar {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.big {
+  font-family: var(--pixel);
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+
+.steps,
+.marks {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.steps span {
+  width: 1rem;
+  height: 1rem;
 }
 
 .bonus {
@@ -66,17 +109,18 @@
 }
 
 .wallet {
-  min-width: 7.5rem;
+  min-width: 8.5rem;
 }
 
-.coin {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-right: 0.15rem;
-  background: var(--orange);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
+.coins {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.level {
+  font-family: var(--pixel);
+  font-size: 1.15rem;
 }
 
 .unit {
@@ -103,7 +147,9 @@
   color: var(--ink);
   background: var(--cream);
   border: 3px solid var(--ink);
-  font-weight: 700;
+  box-shadow: 5px 5px 0 rgb(43 33 24 / 55%);
+  font-family: var(--pixel);
+  font-size: 1.4rem;
   white-space: nowrap;
   transform: translateX(-50%);
 }
@@ -113,6 +159,12 @@
   bottom: 1rem;
   left: 1rem;
   width: min(21rem, calc(100% - 2rem));
+}
+
+.toast strong {
+  font-family: var(--pixel);
+  font-size: 1.25rem;
+  font-weight: 400;
 }
 
 .toast > div {
@@ -129,6 +181,9 @@
 
 .count {
   display: inline-block;
+  font-family: var(--pixel);
+  font-size: 2.1rem;
+  line-height: 1;
   animation: hop 0.2s;
 }
 
@@ -138,7 +193,8 @@
 
 .wallet .hint {
   margin-top: 0.45rem;
-  font-weight: 700;
+  font-family: var(--pixel);
+  font-size: 1.15rem;
 }
 
 .hint kbd,
@@ -148,6 +204,7 @@
   margin-right: 0.3rem;
   padding: 0.05rem 0.3rem;
   font: inherit;
+  font-family: var(--pixel);
   text-align: center;
   background: var(--orange);
   border: 2px solid var(--ink);
@@ -201,20 +258,32 @@
 
 .arrival > div {
   display: inline-block;
-  padding: 0.6rem 1.4rem 0.8rem;
+  position: relative;
+  padding: 1.2rem 1.8rem 0.9rem;
   background: var(--cream);
   border: 3px solid var(--ink);
   box-shadow: 6px 6px 0 var(--orange);
-  animation: greet 0.35s ease-out;
+  animation: greet 0.3s ease-in;
+}
+
+.arrival > div::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.5rem;
+  content: '';
+  background: var(--airmail);
+  border-bottom: 3px solid var(--ink);
 }
 
 .arrival strong {
-  font-size: 2rem;
-  line-height: 1.2;
+  font-family: var(--pixel);
+  font-size: 3rem;
+  line-height: 1;
 }
 
+/* Lands like a stamp. */
 @keyframes greet {
-  from { transform: translateY(-14px); opacity: 0; }
+  from { opacity: 0; transform: scale(1.5) rotate(-5deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -240,6 +309,7 @@
   min-height: 2.9rem;
   padding: 0.3rem 0.9rem;
   font: inherit;
+  font-family: var(--pixel);
   font-weight: 700;
   color: var(--ink);
   background: var(--cream);
@@ -289,6 +359,25 @@
   line-height: 1.3;
 }
 
+:global([data-touch]) .objective h2 {
+  gap: 0.45rem;
+  margin: -0.5rem -0.7rem 0.4rem;
+  padding: 0.2rem 0.7rem 0.3rem;
+  font-size: 1.1rem;
+}
+
+:global([data-touch]) .wallet {
+  min-width: 7rem;
+}
+
+:global([data-touch]) .count {
+  font-size: 1.6rem;
+}
+
+:global([data-touch]) .big {
+  font-size: 1.35rem;
+}
+
 :global([data-touch]) .toast {
   bottom: 12.5rem;
 }
@@ -316,5 +405,23 @@
     left: 50%;
     width: min(26rem, calc(100% - 22rem));
     transform: translateX(-50%);
+  }
+
+  :global([data-touch]) .arrival strong {
+    font-size: 2rem;
+  }
+
+  :global([data-touch]) .arrival > div {
+    padding: 0.9rem 1.2rem 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .act {
+    bottom: 6.8rem;
+    min-height: 2.9rem;
+  }
+
+  :global([data-touch]) .mouse {
+    bottom: 7.5rem;
   }
 }
