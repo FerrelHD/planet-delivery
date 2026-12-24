@@ -2,6 +2,8 @@
 
 A PS1-style 3D browser game about Pip, a small space courier who runs around tiny round planets delivering strange parcels.
 
+**Play it:** https://ferrelhd.github.io/planet-delivery/
+
 **Status:** complete. Five planets and 15 deliveries from the intro to the ending, with music, sound, settings, upgrades, collectibles, automatic saving and free play afterwards. The design is in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
 
 ## Run it
@@ -24,6 +26,10 @@ Then open the address it prints. The game needs a desktop browser with WebGL 2.
 | `npm run audio` | Renders all music and sounds again, about 10 seconds |
 
 ## Put it online
+
+Every push to `main` runs the tests and publishes the game to GitHub Pages, through `.github/workflows/pages.yml`. If a test fails, the published version stays as it was.
+
+To host it somewhere else:
 
 `npm run build` writes a static site to `dist/`. Upload that folder to any web host. All paths are relative, so a subfolder works too. Opening `dist/index.html` straight from the disk does not work, because browsers block modules there.
 
