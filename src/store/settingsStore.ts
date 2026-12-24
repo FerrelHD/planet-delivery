@@ -9,7 +9,7 @@ export interface Settings {
   master: number;
   music: number;
   sfx: number;
-  /** Multiplies the speed of the mouse. */
+  /** Multiplies the speed of the mouse and of swipes. */
   sensitivity: number;
   invertY: boolean;
   resolution: Resolution;

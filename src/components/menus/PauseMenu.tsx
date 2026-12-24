@@ -1,4 +1,5 @@
 import { useGameStore } from '../../store/gameStore';
+import { FullscreenButton } from '../touch/FullscreenButton';
 import { Button, Controls, Label, SaveNote, useEscape } from '../ui/Label';
 import styles from '../ui/Overlay.module.css';
 import { PAGES } from './Clipboard';
@@ -23,6 +24,7 @@ function Menu() {
         ))}
         <Button onClick={() => setPhase('settings')}>Settings</Button>
         <Button onClick={() => setPhase('title')}>Main menu</Button>
+        <FullscreenButton />
       </div>
     </Label>
   );

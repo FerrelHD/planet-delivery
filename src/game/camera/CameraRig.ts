@@ -1,6 +1,6 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { CAMERA } from '../config/tuning';
-import { carryTangent, damping, tangent, turnUp } from '../math';
+import { carryTangent, damping, fitFov, tangent, turnUp } from '../math';
 import type { PhysicsWorld } from '../physics/PhysicsWorld';
 import type { PlanetSurface } from '../planet/PlanetSurface';
 
@@ -86,7 +86,7 @@ export class CameraRig {
     camera.up.copy(this.up);
     camera.lookAt(this.eyeTarget);
 
-    const fov = MathUtils.lerp(CAMERA.fov, CAMERA.sprintFov, speedRatio);
+    const fov = fitFov(MathUtils.lerp(CAMERA.fov, CAMERA.sprintFov, speedRatio), CAMERA.minWidthFov, camera.aspect);
     camera.fov += (fov - camera.fov) * damping(5, dt);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();

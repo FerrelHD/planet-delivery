@@ -29,7 +29,8 @@ interface ButtonProps {
 export function Button({ children, onClick, main = false, disabled }: ButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (main) button.current?.focus();
+    // On small screens the card is longer than the screen and has to open at its top.
+    if (main) button.current?.focus({ preventScroll: true });
   }, [main]);
   return (
     <button ref={button} type="button" className={main ? styles.button : `${styles.button} ${styles.secondary}`} disabled={disabled} onClick={onClick}>
@@ -62,10 +63,18 @@ const CONTROLS = [
   ['Esc', 'Pause'],
 ];
 
+const TOUCH_CONTROLS = [
+  ['Left thumb', 'Move, push to the rim to sprint'],
+  ['Right thumb', 'Swipe to look around'],
+  ['Jump', 'Hold to go higher'],
+  ['Orange button', 'Talk, pick up, deliver, board'],
+];
+
 export function Controls() {
+  const touch = useGameStore((state) => state.touch);
   return (
     <dl className={styles.controls}>
-      {CONTROLS.map(([key, action]) => (
+      {(touch ? TOUCH_CONTROLS : CONTROLS).map(([key, action]) => (
         <div key={key}>
           <dt>{key}</dt>
           <dd>{action}</dd>

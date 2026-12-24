@@ -8,6 +8,11 @@ export function dirFromLatLon(lat: number, lon: number): Vector3 {
   return new Vector3(cosLat * Math.sin(lon * DEG), Math.sin(lat * DEG), cosLat * Math.cos(lon * DEG));
 }
 
+/** The vertical field of view in degrees that still shows `minWidth` degrees from left to right in a narrow picture. */
+export function fitFov(fov: number, minWidth: number, aspect: number): number {
+  return Math.max(fov, (2 * Math.atan(Math.tan((minWidth / 2) * DEG) / aspect)) / DEG);
+}
+
 /** Removes the part of `v` that points along `normal`. */
 export function flatten(v: Vector3, normal: Vector3): Vector3 {
   return v.addScaledVector(normal, -v.dot(normal));

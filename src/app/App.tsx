@@ -38,7 +38,7 @@ export function App() {
   useEffect(() => {
     const { phase, fail, setPhase } = useGameStore.getState();
     if (!supportsWebGL()) {
-      fail('This game needs WebGL 2, and this browser has it switched off or does not support it. Turn on hardware acceleration in the browser settings, or try another desktop browser.');
+      fail('This game needs WebGL 2, and this browser has it switched off or does not support it. Turn on hardware acceleration in the browser settings, or try another browser.');
       return;
     }
     let cancelled = false;

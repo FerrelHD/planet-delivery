@@ -15,6 +15,7 @@ type FlagKey = 'invertY' | 'retro';
 function Menu() {
   const settings = useSettingsStore();
   const { change } = settings;
+  const touch = useGameStore((state) => state.touch);
   const { back, goBack } = useGameStore.getState();
   useEscape(goBack);
   const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -30,7 +31,7 @@ function Menu() {
         </fieldset>
         <fieldset>
           <legend>Camera</legend>
-          <Slider name="sensitivity" label="Mouse speed" min={SENSITIVITY.min} max={SENSITIVITY.max} step={0.1} show={(value) => `${value.toFixed(1)}x`} />
+          <Slider name="sensitivity" label={touch ? 'Swipe speed' : 'Mouse speed'} min={SENSITIVITY.min} max={SENSITIVITY.max} step={0.1} show={(value) => `${value.toFixed(1)}x`} />
           <Check name="invertY" label="Invert up and down" />
         </fieldset>
         <fieldset>

@@ -7,6 +7,9 @@ export type Phase =
   | 'loading' | 'title' | 'playing' | 'dialogue' | 'results' | 'missions' | 'planets' | 'journal' | 'shop' | 'travelling' | 'paused' | 'error'
   | 'settings' | 'credits' | 'intro' | 'ending' | 'letters';
 
+/** What to tell the player about turning the camera: click to capture the mouse, drag with it, or swipe with a finger. */
+export type MouseHint = 'click' | 'drag' | 'swipe' | null;
+
 const PAGES: Phase[] = ['missions', 'planets', 'journal', 'shop'];
 const MENUS: Phase[] = ['settings', 'credits'];
 
@@ -35,8 +38,9 @@ interface GameState {
   hasSave: boolean;
   /** Pip has walked around since the page was opened, so there is something to continue even without a save. */
   started: boolean;
-  /** The browser did not hand over the mouse: a click helps, or if even that failed, dragging does. */
-  mouseHint: 'click' | 'drag' | null;
+  mouseHint: MouseHint;
+  /** Played with fingers, so there are buttons on the screen and no key names in the texts. */
+  touch: boolean;
   /** The graphics card took the picture away for a moment. */
   pictureLost: boolean;
   /** The planet Pip just landed on, until the greeting has been shown. */
@@ -68,6 +72,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   saveNote: null,
   started: false,
   mouseHint: null,
+  touch: false,
   pictureLost: false,
   arrival: null,
   setPhase: (phase) =>

@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. The game needs a desktop browser with WebGL 2.
+Then open the address it prints. The game needs a browser with WebGL 2, on a computer, phone or tablet.
 
 | Command | What it does |
 |---|---|
@@ -58,6 +58,16 @@ The first visit downloads about 1.6 MB compressed, provided the host compresses 
 | M | Planet map |
 | Esc | Pause |
 
+On a touch screen the game shows its own controls, upright or sideways:
+
+| Touch | Action |
+|---|---|
+| Left thumb | Move, push to the rim to sprint |
+| Swipe anywhere else | Look around |
+| Jump | Hold to go higher |
+| Orange button | Talk, pick up, deliver, board the rocket |
+| Menu | Pause, deliveries, journal, upgrades, planet map, full screen (not on iPhone) |
+
 ## Planets
 
 Finish both main deliveries on a planet to open the next one, then board the rocket at the landing site. Open planets can be visited again at any time.
@@ -80,7 +90,7 @@ During development, `http://localhost:5173/?all` opens every planet. Nothing is 
 
 ## Settings
 
-Volume for everything, music and sounds, mouse speed, inverted camera, sharpness (240, 360 or 480 lines, or the sharpness of the screen) and the retro effects. They are stored apart from the progress, so a new game keeps them.
+Volume for everything, music and sounds, mouse or swipe speed, inverted camera, sharpness (240, 360 or 480 lines, or the sharpness of the screen) and the retro effects. They are stored apart from the progress, so a new game keeps them.
 
 If the browser does not hand over the mouse, hold a mouse button and drag to look around.
 
@@ -89,6 +99,7 @@ If the browser does not hand over the mouse, hold a mouse button and drag to loo
 - **Ground:** each planet is a subdivided icosahedron shaped by a height function. Physics and rendering read the same triangles.
 - **Movement:** a fixed 60 Hz simulation. Up is always away from the centre of the nearest planet or floating rock. Rapier handles collisions with props only.
 - **Deliveries:** missions are plain data in `src/data/missions.ts` and `src/data/missions/`, run by `src/game/missions/MissionManager.ts`.
+- **Controls:** `src/game/input/Input.ts` turns keys, mouse and fingers into the same few commands. The buttons for fingers are in `src/components/touch`.
 - **Collectibles:** placed in each world file, picked up by `src/game/collectibles/Collectibles.ts`. Saves refer to them by number, so add new ones at the end.
 - **Saves:** `src/game/save/SaveManager.ts` checks every value it reads. When the format changes, raise `SAVE_VERSION` and add a migration.
 - **Picture:** `src/game/rendering/materials.ts` snaps corners to a coarse grid and bends textures on small props. `RetroPass.ts` reduces the colors and adds the dither pattern.
@@ -115,7 +126,8 @@ If the browser does not hand over the mouse, hold a mouse button and drag to loo
 
 ## Known limitations
 
-- Desktop only: keyboard and mouse, no touch or gamepad.
+- No gamepad support.
+- The touch controls were tested in an emulated phone, not yet on many real ones.
 - One save per browser, with no slots and no online copy. Clearing the site data erases it.
 - Deliveries are not saved halfway. After a reload the parcel is back at its pickup.
 - Tested in Microsoft Edge and the browser of the Claude desktop app, both built on Chromium. Firefox and Safari are untested.

@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { FullscreenButton } from '../touch/FullscreenButton';
 import { Button, Label, SaveNote, Summary } from '../ui/Label';
 import overlay from '../ui/Overlay.module.css';
 import styles from './TitleMenu.module.css';
@@ -49,8 +50,9 @@ function Menu() {
         <div className={overlay.pages}>
           <Button onClick={() => setPhase('planets')}>Planets</Button>
           <Button onClick={() => setPhase('settings')}>Settings</Button>
+          <Button onClick={() => setPhase('credits')}>Credits</Button>
+          <FullscreenButton />
         </div>
-        <Button onClick={() => setPhase('credits')}>Credits</Button>
       </nav>
     </main>
   );

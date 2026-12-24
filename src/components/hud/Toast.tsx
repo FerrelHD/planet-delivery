@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { countFound, kindOf, LETTERS, STAMPS, TREASURES, type TreasureId } from '../../data/treasures';
 import { events } from '../../game/events';
 import { courierTitle, levelFor } from '../../game/progression/XPSystem';
+import { useGameStore } from '../../store/gameStore';
 import { usePlayerStore } from '../../store/playerStore';
 import styles from './Hud.module.css';
 
@@ -22,7 +23,7 @@ function describe(id: TreasureId): Message {
   return {
     title: `${name} ${count} of ${TREASURES[kind].perPlanet * 5}`,
     text:
-      kind === 'letter' ? `From: ${LETTERS[id].from}. Press J to read it.`
+      kind === 'letter' ? `From: ${LETTERS[id].from}. ${useGameStore.getState().touch ? 'Read it in your journal.' : 'Press J to read it.'}`
       : kind === 'stamp' ? `"${STAMPS[id]}". It is in your journal.`
       : `Well hidden. Worth ${coins} coins.`,
     levelUp: levelFor(totalXp - xp).level < level ? `You are now a level ${level} courier: ${courierTitle(level)}.` : null,

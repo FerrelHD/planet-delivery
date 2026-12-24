@@ -38,6 +38,8 @@ export const PLAYER = {
 export const CAMERA = {
   fov: 58,
   sprintFov: 64,
+  /** Upright phones see at least this much from left to right, in degrees. */
+  minWidthFov: 40,
   distance: 6.4,
   minDistance: 1.1,
   targetHeight: 1.25,
@@ -53,6 +55,8 @@ export const CAMERA = {
   easeOutRate: 3.5,
   clearance: 0.3,
   radiansPerPixel: 0.0024,
+  /** A finger has far less room than a mouse. */
+  radiansPerTouchPixel: 0.0065,
 
   /** While talking, the view moves in and to the side so both speakers are visible. */
   talkDistance: 4.3,

@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { MISSIONS } from '../../data/missions';
 import { nextPrice, UPGRADES } from '../../data/upgrades';
 import { events } from '../../game/events';
+import { input } from '../../game/input/Input';
 import { PARCEL } from '../../game/missions/Parcel';
 import { nextGoal } from '../../game/progression/PlanetUnlocks';
 import { levelFor, MAX_LEVEL } from '../../game/progression/XPSystem';
 import { useGameStore } from '../../store/gameStore';
 import { useMissionStore, type ActiveMission } from '../../store/missionStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { TouchButton } from '../touch/TouchButton';
+import { TouchControls } from '../touch/TouchControls';
 import styles from './Hud.module.css';
 import { Arrival } from './Arrival';
 import { Toast } from './Toast';
@@ -17,8 +20,13 @@ export function Hud() {
   if (phase !== 'playing') return null;
   return (
     <div className={styles.hud}>
+      {/* First, so everything else that can be pressed lies on top of it. */}
+      <TouchControls />
       <Objective />
-      <Wallet />
+      <div className={styles.corner}>
+        <Wallet />
+        <MenuButton />
+      </div>
       <Prompt />
       <Toast />
       <Arrival />
@@ -29,7 +37,9 @@ export function Hud() {
 
 function Prompt() {
   const prompt = useGameStore((state) => state.prompt);
+  const touch = useGameStore((state) => state.touch);
   if (!prompt) return null;
+  if (touch) return <TouchButton className={styles.act} onPress={() => input.pressInteract()}>{prompt}</TouchButton>;
   return (
     <p className={styles.prompt} role="status">
       <kbd>E</kbd> {prompt}
@@ -37,12 +47,24 @@ function Prompt() {
   );
 }
 
+/** Touch screens have no Esc key. The pause menu leads to everything else. */
+function MenuButton() {
+  const touch = useGameStore((state) => state.touch);
+  return touch && <TouchButton className={styles.menu} onPress={() => useGameStore.getState().setPhase('paused')}>Menu</TouchButton>;
+}
+
+const LOOK_HINTS = {
+  click: 'Click to continue looking around',
+  drag: 'Hold a mouse button and drag to look around',
+  swipe: 'Swipe here to look around',
+};
+
 function MouseHint() {
   const hint = useGameStore((state) => state.mouseHint);
   if (!hint) return null;
   return (
     <p className={styles.mouse} role="status">
-      {hint === 'click' ? 'Click to continue looking around' : 'Hold a mouse button and drag to look around'}
+      {LOOK_HINTS[hint]}
     </p>
   );
 }
@@ -52,6 +74,7 @@ function Wallet() {
   const totalXp = usePlayerStore((state) => state.totalXp);
   const { level, intoLevel, levelSize } = levelFor(totalXp);
   const progress = level === MAX_LEVEL ? 1 : intoLevel / levelSize;
+  const touch = useGameStore((state) => state.touch);
   const canUpgrade = usePlayerStore((state) => UPGRADES.some(({ id }) => (nextPrice(state.upgrades[id]) ?? Infinity) <= state.coins));
   return (
     <section className={styles.wallet} aria-label="Courier">
@@ -66,7 +89,10 @@ function Wallet() {
       <div className={styles.bar} role="progressbar" aria-label="Progress to next level" aria-valuenow={Math.round(progress * 100)}>
         <span style={{ width: `${progress * 100}%` }} />
       </div>
-      {canUpgrade && (
+      {canUpgrade && touch && (
+        <TouchButton className={styles.upgrade} onPress={() => useGameStore.getState().setPhase('shop')}>Upgrade</TouchButton>
+      )}
+      {canUpgrade && !touch && (
         <p className={styles.hint}>
           <kbd>U</kbd> Upgrade
         </p>

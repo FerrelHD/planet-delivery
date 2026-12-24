@@ -1,7 +1,8 @@
-import { useGameStore, type Phase } from '../../store/gameStore';
+import { useGameStore, type MouseHint, type Phase } from '../../store/gameStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { CAMERA } from '../config/tuning';
 import type { MoveIntent } from '../player/PlayerController';
+import type { Stick } from './touch';
 
 /** Keys the browser would otherwise use for scrolling or moving focus. */
 const GAME_KEYS = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -12,16 +13,22 @@ const PAGE_KEYS: Partial<Record<string, Phase>> = { Tab: 'missions', KeyJ: 'jour
 /** Whoever turned the camera this far by dragging does not need the hint any more. */
 const UNDERSTOOD = 0.8;
 
+const NO_PUSH: Stick = { x: 0, y: 0, sprint: false };
+
 const isPlaying = () => useGameStore.getState().phase === 'playing';
 
 /**
- * Keyboard and mouse. The mouse is captured while playing. If the browser refuses to capture it,
+ * Keyboard, mouse and touch. The mouse is captured while playing. If the browser refuses to capture it,
  * holding a mouse button and dragging turns the camera instead, so the game is never stuck.
  */
 class Input {
   private readonly held = new Set<string>();
   /** Radians turned by dragging while the hint about it is shown. */
   private dragged = 0;
+  /** The player has turned the camera with a finger, so there is nothing left to explain. */
+  private swiped = false;
+  private stick = NO_PUSH;
+  private jumpTouched = false;
   private canvas: HTMLCanvasElement | null = null;
   private jumpQueued = false;
   private interactQueued = false;
@@ -36,6 +43,8 @@ class Input {
     window.addEventListener('keydown', this.onKeyDown, { signal });
     window.addEventListener('keyup', (event) => this.held.delete(event.code), { signal });
     window.addEventListener('blur', () => this.pause(), { signal });
+    // Phones do not always report a blur when another app comes to the front.
+    document.addEventListener('visibilitychange', () => document.hidden && this.pause(), { signal });
     window.addEventListener('mousemove', this.onMouseMove, { signal });
     canvas.addEventListener('mousedown', () => isPlaying() && this.captureMouse('drag'), { signal });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
@@ -54,7 +63,8 @@ class Input {
     const unsubscribe = useGameStore.subscribe((state, previous) => {
       if (state.phase === previous.phase) return;
       this.reset();
-      if (state.phase === 'playing') this.captureMouse('click');
+      if (state.phase === 'playing' && state.touch) this.hint(this.swiped ? null : 'swipe');
+      else if (state.phase === 'playing') this.captureMouse('click');
       else if (this.mouseCaptured) document.exitPointerLock();
     });
     return () => {
@@ -69,14 +79,32 @@ class Input {
 
   readMove(): MoveIntent {
     const down = (...codes: string[]) => (codes.some((code) => this.held.has(code)) ? 1 : 0);
-    const move: MoveIntent = {
-      x: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
-      y: down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
-      sprint: down('ShiftLeft', 'ShiftRight') === 1,
+    return {
+      x: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + this.stick.x,
+      y: down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + this.stick.y,
+      sprint: down('ShiftLeft', 'ShiftRight') === 1 || this.stick.sprint,
       jumpPressed: this.jumpQueued,
-      jumpHeld: down('Space') === 1,
+      jumpHeld: down('Space') === 1 || this.jumpTouched,
     };
-    return move;
+  }
+
+  setStick(stick: Stick): void {
+    this.stick = stick;
+  }
+
+  setJump(down: boolean): void {
+    this.jumpTouched = down;
+    if (down) this.jumpQueued = true;
+  }
+
+  /** The same as pressing E. */
+  pressInteract(): void {
+    this.interactQueued = true;
+  }
+
+  /** Turns the camera by a finger movement in CSS pixels. */
+  swipe(dx: number, dy: number): void {
+    this.turn(dx, dy, CAMERA.radiansPerTouchPixel);
   }
 
   /** A jump stays queued until a simulation step has really used it. */
@@ -84,7 +112,7 @@ class Input {
     this.jumpQueued = false;
   }
 
-  /** True once for each press of E. */
+  /** True once for each press of E or its button. */
   takeInteract(): boolean {
     const pressed = this.interactQueued;
     this.interactQueued = false;
@@ -102,14 +130,15 @@ class Input {
     return this.canvas !== null && document.pointerLockElement === this.canvas;
   }
 
-  private hint(mouseHint: 'click' | 'drag' | null): void {
+  private hint(mouseHint: MouseHint): void {
     this.dragged = 0;
     if (useGameStore.getState().mouseHint !== mouseHint) useGameStore.setState({ mouseHint });
   }
 
   /** `advice` is what to tell the player if the browser refuses. */
   private captureMouse(advice: 'click' | 'drag'): void {
-    if (this.mouseCaptured || !this.canvas) return;
+    // Browsers also send mouse events for a tap.
+    if (this.mouseCaptured || !this.canvas || useGameStore.getState().touch) return;
     // Browsers refuse for about a second after Esc. Dragging works until the next click captures it.
     const request = this.canvas.requestPointerLock() as Promise<void> | undefined;
     request?.catch(() => isPlaying() && !this.mouseCaptured && this.hint(advice));
@@ -117,6 +146,8 @@ class Input {
 
   private reset(): void {
     this.held.clear();
+    this.stick = NO_PUSH;
+    this.jumpTouched = false;
     this.jumpQueued = this.interactQueued = false;
     this.yaw = this.pitch = 0;
   }
@@ -134,13 +165,20 @@ class Input {
 
   private readonly onMouseMove = (event: MouseEvent) => {
     if (!isPlaying() || !(this.mouseCaptured || event.buttons)) return;
-    const { sensitivity, invertY } = useSettingsStore.getState();
-    this.yaw -= event.movementX * CAMERA.radiansPerPixel * sensitivity;
-    this.pitch += event.movementY * CAMERA.radiansPerPixel * sensitivity * (invertY ? -1 : 1);
-    if (this.mouseCaptured) return;
-    this.dragged += (Math.abs(event.movementX) + Math.abs(event.movementY)) * CAMERA.radiansPerPixel;
-    if (this.dragged > UNDERSTOOD) this.hint(null);
+    this.turn(event.movementX, event.movementY, CAMERA.radiansPerPixel);
   };
+
+  private turn(dx: number, dy: number, radiansPerPixel: number): void {
+    const { sensitivity, invertY } = useSettingsStore.getState();
+    this.yaw -= dx * radiansPerPixel * sensitivity;
+    this.pitch += dy * radiansPerPixel * sensitivity * (invertY ? -1 : 1);
+    if (this.mouseCaptured) return;
+    this.dragged += (Math.abs(dx) + Math.abs(dy)) * radiansPerPixel;
+    const { mouseHint } = useGameStore.getState();
+    if (this.dragged < UNDERSTOOD || !mouseHint) return;
+    if (mouseHint === 'swipe') this.swiped = true;
+    this.hint(null);
+  }
 }
 
 export const input = new Input();

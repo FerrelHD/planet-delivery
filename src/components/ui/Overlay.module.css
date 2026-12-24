@@ -36,7 +36,7 @@
 
 .controls div {
   display: grid;
-  grid-template-columns: 6rem 1fr;
+  grid-template-columns: 7.75rem 1fr;
   padding-block: 0.2rem;
 }
 
@@ -102,6 +102,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 0.6rem;
+}
+
+.pages > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .button:focus-visible {

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { audio } from './game/audio/AudioManager';
+import { watchTouch } from './game/input/touch';
 import { startSavingSettings } from './game/save/SettingsStorage';
 import { startSaving } from './game/save/SaveManager';
 import './styles/global.css';
@@ -10,5 +11,6 @@ const sandbox = import.meta.env.DEV && new URLSearchParams(window.location.searc
 if (!sandbox) startSaving();
 startSavingSettings();
 audio.waitForPlayer();
+watchTouch();
 
 createRoot(document.getElementById('root')!).render(<App />);

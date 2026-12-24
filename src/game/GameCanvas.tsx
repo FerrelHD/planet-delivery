@@ -54,17 +54,20 @@ function World({ game }: { game: GameManager }) {
   );
 }
 
+const shortSide = () => Math.min(window.innerWidth, window.innerHeight);
+
 /** Ratio that keeps the internal picture at the chosen resolution whatever the window size. */
 function usePixelScale(): number {
   const resolution = useSettingsStore((state) => state.resolution);
-  const [height, setHeight] = useState(window.innerHeight);
+  // Phones can be held upright, so the short side counts.
+  const [lines, setLines] = useState(shortSide);
   useEffect(() => {
-    const onResize = () => setHeight(window.innerHeight);
+    const onResize = () => setLines(shortSide());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const sharp = Math.min(window.devicePixelRatio, RENDER.maxPixelRatio);
-  return resolution === 'full' ? sharp : Math.min(sharp, resolution / Math.max(1, height));
+  return resolution === 'full' ? sharp : Math.min(sharp, resolution / Math.max(1, lines));
 }
 
 /** Draws the finished frame: the planet or the solar system, with or without the retro effects. */
@@ -89,7 +92,8 @@ function Screen() {
   useFrame(({ gl, scene, camera, clock, size }) => {
     const { retro } = useSettingsStore.getState();
     retroUniforms.uRetro.value = retro ? 1 : 0;
-    retroUniforms.uGrid.value.set((RENDER.snapHeight / 2) * (size.width / size.height), RENDER.snapHeight / 2);
+    const half = RENDER.snapHeight / 2 / Math.min(size.width, size.height);
+    retroUniforms.uGrid.value.set(size.width * half, size.height * half);
     retroUniforms.uTime.value = clock.elapsedTime;
     const [show, eye] = inSpace(useGameStore.getState()) ? [space.scene, space.camera] : [scene, camera];
     if (retro) pass.render(gl, show, eye);

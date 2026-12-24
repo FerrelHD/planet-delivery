@@ -50,3 +50,35 @@
   border: 3px solid var(--ink);
   box-shadow: 6px 6px 0 var(--ink);
 }
+
+/* A phone on its side: the logo beside the menu instead of above it. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .screen {
+    display: grid;
+    grid-template: 1fr auto auto 1fr / 1fr minmax(0, 21rem);
+    column-gap: 1.5rem;
+    padding: 1rem 1.5rem;
+  }
+
+  .logo {
+    grid-area: 2 / 1;
+    margin: 0;
+  }
+
+  .big {
+    font-size: clamp(2.4rem, 7vw, 4rem);
+  }
+
+  .tagline {
+    grid-area: 3 / 1;
+    justify-self: start;
+    margin-bottom: 0;
+  }
+
+  .menu {
+    grid-area: 1 / 2 / -1 / 2;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+}
