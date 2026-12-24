@@ -4,6 +4,14 @@ A PS1-style 3D browser game about Pip, a small space courier who runs around tin
 
 **Play it:** https://ferrelhd.github.io/planet-delivery/
 
+[![Title screen: Pip runs on top of a small green planet, with other planets around it](docs/screenshots/title.webp)](https://ferrelhd.github.io/planet-delivery/)
+
+| | |
+|---|---|
+| ![Pip talks to Bram, a snail in a courier cap, in front of the delivery station](docs/screenshots/dialogue.webp) | ![Verdant: the delivery station and the rocket on a green hill](docs/screenshots/verdant.webp) |
+| ![Dusty: Pip meets Nana Dune, a tortoise, beside a house in the desert](docs/screenshots/dusty.webp) | ![Glacia: a snowman in a straw hat next to a crate of mail](docs/screenshots/glacia.webp) |
+| ![Vortex: Zib stands on the ground and Zob hangs from the floating rock above](docs/screenshots/vortex.webp) | ![Eclipse: Umbra waits in front of a tall closed gate in the dark](docs/screenshots/eclipse.webp) |
+
 **Status:** complete. Five planets and 15 deliveries from the intro to the ending, with music, sound, settings, upgrades, collectibles, automatic saving and free play afterwards. The design is in [PLAN.md](PLAN.md) (in Indonesian, with story spoilers).
 
 ## Run it
